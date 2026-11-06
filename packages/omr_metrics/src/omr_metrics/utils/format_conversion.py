@@ -10,11 +10,12 @@ def convert_to(format: str, file: Path, is_ground_truth: bool = False) -> None:
         raise KeyError(f'Unsupported format: {format}. Valid formats are {VALID_FORMATS.keys()}')
 
     output_dir = Path(
-        '/tmp/omr_metrics_converted/ground_truth'
+        f'/tmp/omr_metrics_converted/{format}/ground_truth'
         if is_ground_truth
-        else '/tmp/omr_metrics_converted/inference'
+        else f'/tmp/omr_metrics_converted/{format}/inference'
     )
     output_dir.mkdir(parents=True, exist_ok=True)
+    print(f'Conversions to format {format} stored in {output_dir}')
 
     score = music21.converter.parse(str(file))
 
