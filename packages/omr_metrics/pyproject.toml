@@ -1,0 +1,21 @@
+[project]
+name = "omr-metrics"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "spm73", email = "sergiopascual05@gmail.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "musicdiff>=5.2",
+    "python-levenshtein>=0.27.4",
+    "zss>=1.2.0",
+]
+
+[project.scripts]
+omr-metrics = "omr_metrics:main"
+
+[build-system]
+requires = ["uv_build>=0.13.4,<0.14.0"]
+build-backend = "uv_build"
