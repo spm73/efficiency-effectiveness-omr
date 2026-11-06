@@ -16,6 +16,6 @@ class TokenizerFactory:
         elif format == 'kern' or format == 'humdrum':
             return KernTokenizer()
         else:
-            raise ValueError(
+            raise KeyError(
                 f'{format} has no associated tokenizer defined. Valid formats are {VALID_FORMATS.keys()}'
             )
