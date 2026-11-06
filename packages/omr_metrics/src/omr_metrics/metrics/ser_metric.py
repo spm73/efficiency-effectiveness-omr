@@ -7,6 +7,7 @@ from omr_metrics.utils import pair_predictions_with_gt
 
 from .omr_metric import OMRMetric
 
+
 class SERMetric(OMRMetric):
     OUTPUT_FILE = Path('ser.csv')
 

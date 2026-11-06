@@ -2,18 +2,12 @@ from pathlib import Path
 
 import music21
 
-# format alias: (format, extension)
-VALID_FORMATS = {
-    'musicxml': ('musicxml', '.musicxml'),
-    'abc': ('abc', '.abc'),
-    'kern': ('humdrum', '.krn'),
-    'humdrum': ('humdrum', '.krn'),
-}
+from omr_metrics.valid_formats import VALID_FORMATS
 
 
 def convert_to(format: str, file: Path, is_ground_truth: bool = False) -> None:
     if format not in VALID_FORMATS:
-        raise KeyError(f'Unsupported format: {format}')
+        raise KeyError(f'Unsupported format: {format}. Valid formats are {VALID_FORMATS.keys()}')
 
     output_dir = Path(
         '/tmp/omr_metrics_converted/ground_truth'

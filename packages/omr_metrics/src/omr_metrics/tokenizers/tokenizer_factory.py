@@ -1,9 +1,9 @@
+from omr_metrics.valid_formats import VALID_FORMATS
+
 from .abc_tokenizer import ABCTokenizer
 from .kern_tokenizer import KernTokenizer
 from .musicxml_tokenizer import MusicXMLTokenizer
 from .tokenizer import Tokenizer
-
-VALID_FORMATS = {'musicxml', 'abc', 'kern', 'humdrum'}
 
 
 class TokenizerFactory:
@@ -17,5 +17,5 @@ class TokenizerFactory:
             return KernTokenizer()
         else:
             raise ValueError(
-                f'{format} has no associated tokenizer defined. Valid formats are {VALID_FORMATS}'
+                f'{format} has no associated tokenizer defined. Valid formats are {VALID_FORMATS.keys()}'
             )

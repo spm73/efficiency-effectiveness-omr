@@ -1,23 +1,24 @@
 # Parts of this code are derived from https://github.com/ufal/olimpic-icdar24
 # Copyright 2024 Jiří Mayer
 # Licensed under the MIT License (see THIRD_PARTY_LICENSES)
+import traceback
+import xml.etree.ElementTree as ET
+from typing import Literal, TextIO
+
 from .linearization.Delinearizer import Delinearizer
-from .TEDn import TEDn, TEDnResult
-from .symbolic.Pruner import Pruner
 from .symbolic.actual_durations_to_fractional import actual_durations_to_fractional
 from .symbolic.debug_compare import compare_parts
-import xml.etree.ElementTree as ET
-from typing import TextIO, Optional, Literal
-import traceback
+from .symbolic.Pruner import Pruner
+from .TEDn import TEDn, TEDnResult
 
 
 def TEDn_lmx_xml(
     predicted_lmx: str,
     gold_musicxml: str,
-    flavor: Literal["full", "lmx"],
+    flavor: Literal['full', 'lmx'],
     debug=False,
     canonicalize_gold=True,
-    errout: Optional[TextIO] = None
+    errout: TextIO | None = None
 ) -> TEDnResult:
     """
     Provides access to the TEDn metric with a nice string-based interface.
@@ -42,7 +43,7 @@ def TEDn_lmx_xml(
     :param Optional[TextIO] errout: Delinearizer soft and hard errors are sent here.
     """
 
-    assert flavor in {"full", "lmx"}
+    assert flavor in {'full', 'lmx'}
 
     # preprocess gold XML to remove whitespace
     # (not necessary after the TEDn .strip() bugfix, but present just in case...)
@@ -54,8 +55,8 @@ def TEDn_lmx_xml(
 
     # prepare gold data
     gold_score = ET.fromstring(gold_musicxml)
-    assert gold_score.tag == "score-partwise"
-    gold_parts = gold_score.findall("part")
+    assert gold_score.tag == 'score-partwise'
+    gold_parts = gold_score.findall('part')
     assert len(gold_parts) == 1
     gold_part = gold_parts[0]
     actual_durations_to_fractional(gold_part) # evaluate in fractional durations
@@ -71,14 +72,14 @@ def TEDn_lmx_xml(
     except Exception:
         # should not happen, unless there's a bug in the delinearizer
         if errout is not None:
-            print("DELINEARIZATION CRASHED:", traceback.format_exc(), file=errout)
-        predicted_part = ET.Element("part") # pretend empty output
-    
+            print('DELINEARIZATION CRASHED:', traceback.format_exc(), file=errout)
+        predicted_part = ET.Element('part') # pretend empty output
+
     # prune down to the elements that we actually predict
     # (otherwise TEDn penalizes missing <direction> and various ornaments)
-    if flavor == "lmx":
+    if flavor == 'lmx':
         pruner = Pruner(
-            
+
             # these are acutally also ignored by TEDn
             prune_durations=False, # MUST BE FALSE! Is used in backups and forwards
             prune_measure_attributes=False,
@@ -89,7 +90,7 @@ def TEDn_lmx_xml(
             prune_directions=True,
             prune_barlines=True,
             prune_harmony=True,
-            
+
         )
         pruner.process_part(gold_part)
         pruner.process_part(predicted_part)
