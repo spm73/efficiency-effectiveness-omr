@@ -11,7 +11,6 @@ class OMRNEDMetric(OMRMetric):
     def compute_metric(
         self, predicted_dir: Path, ground_truth_dir: Path, output_dir: Path
     ) -> tuple[float, Path]:
-        output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
         score, spreadsheet_path = diff_ml_training(

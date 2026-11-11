@@ -10,15 +10,12 @@ from .tedn_evaluation.TEDn_lmx_xml import TEDn_lmx_xml
 class TEDnMetric(OMRMetric):
     OUTPUT_FILE = Path('tedn.csv')
 
-    def __init__(self, flavor: Literal['full', 'lmx'] = 'full') -> None:
+    def __init__(self, flavor: Literal['full', 'lmx'] = 'lmx') -> None:
         self.flavor = flavor
 
     def compute_metric(
         self, predicted_dir: Path, ground_truth_dir: Path, output_dir: Path
     ) -> tuple[float, Path]:
-        predicted_dir = Path(predicted_dir)
-        ground_truth_dir = Path(ground_truth_dir)
-        output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
         csv_path = output_dir / TEDnMetric.OUTPUT_FILE
