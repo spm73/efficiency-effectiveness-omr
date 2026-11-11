@@ -12,15 +12,10 @@ import sys
 
 parser = argparse.ArgumentParser()
 
-subparsers = parser.add_subparsers(
-    title='available commands',
-    dest='command_name'
-)
+subparsers = parser.add_subparsers(title='available commands', dest='command_name')
 
 linearize_parser = subparsers.add_parser(
-    'linearize',
-    aliases=[],
-    help='Generates an LMX file from a MusicXML file'
+    'linearize', aliases=[], help='Generates an LMX file from a MusicXML file'
 )
 linearize_parser.add_argument(
     'filename',
@@ -28,9 +23,7 @@ linearize_parser.add_argument(
 )
 
 delinearize_parser = subparsers.add_parser(
-    'delinearize',
-    aliases=[],
-    help='Generates a MusicXML file from an LMX file'
+    'delinearize', aliases=[], help='Generates a MusicXML file from an LMX file'
 )
 delinearize_parser.add_argument(
     'filename',
@@ -53,17 +46,13 @@ from .Linearizer import Linearizer
 def linearize(filename: str):
     if filename == '-':
         input_xml = sys.stdin.readline()
-        mxl = MxlFile(ET.ElementTree(
-            ET.fromstring(input_xml))
-        )
+        mxl = MxlFile(ET.ElementTree(ET.fromstring(input_xml)))
     elif filename.endswith('.mxl'):
         mxl = MxlFile.load_mxl(filename)
     else:
         with open(filename) as f:
             input_xml = f.readline()
-            mxl = MxlFile(ET.ElementTree(
-                ET.fromstring(input_xml))
-            )
+            mxl = MxlFile(ET.ElementTree(ET.fromstring(input_xml)))
 
     try:
         part = mxl.get_piano_part()
@@ -74,9 +63,7 @@ def linearize(filename: str):
         print('No <part> element found.', file=sys.stderr)
         exit()
 
-    linearizer = Linearizer(
-        errout=sys.stderr
-    )
+    linearizer = Linearizer(errout=sys.stderr)
     linearizer.process_part(part)
     output_lmx = ' '.join(linearizer.output_tokens)
 
@@ -94,23 +81,19 @@ def delinearize(filename: str):
         with open(filename) as f:
             input_lmx = f.readline()
 
-    delinearizer = Delinearizer(
-        errout=sys.stderr
-    )
+    delinearizer = Delinearizer(errout=sys.stderr)
     delinearizer.process_text(input_lmx)
     score_etree = part_to_score(delinearizer.part_element)
-    output_xml = str(ET.tostring(
-        score_etree.getroot(),
-        encoding='utf-8',
-        xml_declaration=True
-    ), 'utf-8')
+    output_xml = str(
+        ET.tostring(score_etree.getroot(), encoding='utf-8', xml_declaration=True),
+        'utf-8',
+    )
 
     if filename == '-':
         print(output_xml)
     else:
         with open(os.path.splitext(filename) + '.musicxml') as f:
             print(output_xml, file=f)
-
 
 
 ########

@@ -13,28 +13,13 @@ from ..symbolic.PitchAlternator import PitchAlternator
 from ..symbolic.sort_attributes import sort_attributes
 from .vocabulary import *
 
-MEASURE_ITEM_ROOTS = set([
-    *NOTE_ROOT_TOKENS,
-    'time',
-    *KEY_TOKENS,
-    *CLEF_TOKENS
-])
+MEASURE_ITEM_ROOTS = set([*NOTE_ROOT_TOKENS, 'time', *KEY_TOKENS, *CLEF_TOKENS])
 
-MEASURE_ITEM_PREFIXES = set([
-    *NOTE_PREFIX_TOKENS
-])
+MEASURE_ITEM_PREFIXES = set([*NOTE_PREFIX_TOKENS])
 
-MEASURE_ITEM_SUFFIXES = set([
-    *NOTE_SUFFIX_TOKENS,
-    *BEATS_TOKENS,
-    *BEAT_TYPE_TOKENS
-])
+MEASURE_ITEM_SUFFIXES = set([*NOTE_SUFFIX_TOKENS, *BEATS_TOKENS, *BEAT_TYPE_TOKENS])
 
-ATTRIBUTES_ROOTS = set([
-    'time',
-    *KEY_TOKENS,
-    *CLEF_TOKENS
-])
+ATTRIBUTES_ROOTS = set(['time', *KEY_TOKENS, *CLEF_TOKENS])
 
 
 class Token:
@@ -51,11 +36,7 @@ class Tree:
 
 
 class Delinearizer:
-    def __init__(
-        self,
-        errout: TextIO | None = None,
-        keep_fractional_durations=False
-    ):
+    def __init__(self, errout: TextIO | None = None, keep_fractional_durations=False):
         self._errout = errout or io.StringIO()
         """Print errors and warnings here"""
 
@@ -69,9 +50,9 @@ class Delinearizer:
         self._pitch_alternator = PitchAlternator()
 
         # within-measure state
-        self._stem_orientation: str | None = None # "up", "down", None
-        self._staff: str | None = None # "1", "2", None
-        self._voice: str | None = None # "1", "2", ... "8", None
+        self._stem_orientation: str | None = None  # "up", "down", None
+        self._staff: str | None = None  # "1", "2", None
+        self._voice: str | None = None  # "1", "2", ... "8", None
         self._open_beam_count = 0
         self._open_beam_count_grace = 0
 
@@ -100,14 +81,15 @@ class Delinearizer:
 
     def _add_staves_head_element(self):
         max_clef_number = max(
-            (int(clef.get('number', '1'))
-            for clef in self.part_element.iterfind('measure/attributes/clef')),
-            default=1
+            (
+                int(clef.get('number', '1'))
+                for clef in self.part_element.iterfind('measure/attributes/clef')
+            ),
+            default=1,
         )
         if max_clef_number > 1 and len(self.part_element) > 0:
             attributes = get_head_attributes(
-                self.part_element[0],
-                create_if_missing=True
+                self.part_element[0], create_if_missing=True
             )
             staves_element = ET.Element('staves')
             staves_element.text = str(max_clef_number)
@@ -164,8 +146,9 @@ class Delinearizer:
 
     def process_measure(self, tokens: list[Token]) -> ET.Element:
         """Takes tokens within a measure, without the measure token itself"""
-        assert all(token.terminal != 'measure' for token in tokens), \
+        assert all(token.terminal != 'measure' for token in tokens), (
             "Measure tokens should not contain the 'measure' token"
+        )
 
         # reset within-measure state
         self._stem_orientation = None
@@ -192,15 +175,16 @@ class Delinearizer:
 
             if tree.root.terminal in NOTE_ROOT_TOKENS:
                 notelike_element = self.process_notelike(tree)
-                if (notelike_element.tag in {'forward', 'backup'}
-                        and last_notelike is not None
-                        and last_notelike.tag == notelike_element.tag):
+                if (
+                    notelike_element.tag in {'forward', 'backup'}
+                    and last_notelike is not None
+                    and last_notelike.tag == notelike_element.tag
+                ):
                     # merge forward-backup
                     last_duration = last_notelike.find('duration')
                     this_duration = notelike_element.find('duration')
                     last_duration.text = str(
-                        Fraction(last_duration.text) +
-                        Fraction(this_duration.text)
+                        Fraction(last_duration.text) + Fraction(this_duration.text)
                     )
                 else:
                     # append new forward,backup,note
@@ -217,10 +201,10 @@ class Delinearizer:
     def build_trees(self, tokens: list[Token]) -> list[Tree]:
         trees: list[Tree] = []
 
-        old_prefixes = [] # behind an already consumed root
-        old_root = None # root that has been already consumed
-        suffixes = [] # for a root that has already been consumed
-        prefixes = [] # for a root to be consumed
+        old_prefixes = []  # behind an already consumed root
+        old_root = None  # root that has been already consumed
+        suffixes = []  # for a root that has already been consumed
+        prefixes = []  # for a root to be consumed
 
         def _first_shift(current_root: Token):
             nonlocal trees, old_prefixes, prefixes, old_root, suffixes
@@ -267,7 +251,9 @@ class Delinearizer:
 
         return trees
 
-    def process_attributes(self, tree: Tree, attributes_element: ET.Element | None) -> ET.Element:
+    def process_attributes(
+        self, tree: Tree, attributes_element: ET.Element | None
+    ) -> ET.Element:
         if attributes_element is None:
             attributes_element = ET.Element('attributes')
 
@@ -387,14 +373,19 @@ class Delinearizer:
 
         note_type = tree.root.terminal
         if note_type == 'rest:measure':
-            self._error(tree.root, 'Rest measure cannot be the root of a forward/backup element.')
-            return # no duration element will be produced
+            self._error(
+                tree.root,
+                'Rest measure cannot be the root of a forward/backup element.',
+            )
+            return  # no duration element will be produced
 
         time_modification_token = self._extract_suffix(tree, TIME_MODIFICATION_TOKENS)
         self._list_unexpected_valencies(tree)
 
         if time_modification_token is not None:
-            duration: str = self._get_fractional_duration(note_type, time_modification_token.terminal)
+            duration: str = self._get_fractional_duration(
+                note_type, time_modification_token.terminal
+            )
         else:
             duration: str = self._get_fractional_duration(note_type, None)
 
@@ -449,21 +440,31 @@ class Delinearizer:
         is_rest = rest_token is not None
         is_chord = chord_token is not None
 
-        has_articulations = any((t is not None) for t in [
-            staccato_token, accent_token, strong_accent_token, tenuto_token
-        ])
+        has_articulations = any(
+            (t is not None)
+            for t in [staccato_token, accent_token, strong_accent_token, tenuto_token]
+        )
 
-        has_ornaments = any((t is not None) for t in [
-            tremolo_type_token, trill_mark_token
-        ])
+        has_ornaments = any(
+            (t is not None) for t in [tremolo_type_token, trill_mark_token]
+        )
 
-        has_notations = any((t is not None) for t in [
-            tied_start_token, tied_stop_token,
-            *slur_tokens,
-            tuplet_start_token, tuplet_stop_token,
-            fermata_token,
-            arpeggiate_token
-        ]) or has_articulations or has_ornaments
+        has_notations = (
+            any(
+                (t is not None)
+                for t in [
+                    tied_start_token,
+                    tied_stop_token,
+                    *slur_tokens,
+                    tuplet_start_token,
+                    tuplet_stop_token,
+                    fermata_token,
+                    arpeggiate_token,
+                ]
+            )
+            or has_articulations
+            or has_ornaments
+        )
 
         # === reconstruct the note element ====
 
@@ -502,7 +503,7 @@ class Delinearizer:
 
         # <duration>
         if is_grace:
-            pass # no duration element in grace notes
+            pass  # no duration element in grace notes
         elif is_measure_rest and self._fractional_measure_duration is not None:
             duration_element = ET.Element('duration')
             duration_element.text = str(self._fractional_measure_duration)
@@ -618,16 +619,22 @@ class Delinearizer:
                     self._open_slur_count -= 1
             if slur_token.terminal == 'slur:start':
                 self._open_slur_count += 1
-                slur_elements.append(ET.Element('slur', {
-                    'type': 'start',
-                    'number': str(self._open_slur_count)
-                }))
+                slur_elements.append(
+                    ET.Element(
+                        'slur', {'type': 'start', 'number': str(self._open_slur_count)}
+                    )
+                )
             # NOTE: slur "continue" is not produced by MuseScore, so we also ignore it
 
-        slur_elements.sort(key=lambda s: (
-            1 if s.get('type') == 'stop' else 2, # by start/stop primarily
-            s.get('number', '1' # by number secondarily
-        )))
+        slur_elements.sort(
+            key=lambda s: (
+                1 if s.get('type') == 'stop' else 2,  # by start/stop primarily
+                s.get(
+                    'number',
+                    '1',  # by number secondarily
+                ),
+            )
+        )
         for se in slur_elements:
             notations_element.append(se)
 
@@ -669,9 +676,9 @@ class Delinearizer:
 
         # <tremolo>
         if tremolo_type_token is not None:
-            tremolo_element = ET.Element('tremolo', {
-                'type': tremolo_type_token.terminal.split(':')[1]
-            })
+            tremolo_element = ET.Element(
+                'tremolo', {'type': tremolo_type_token.terminal.split(':')[1]}
+            )
             if tremolo_marks_token is not None:
                 tremolo_element.text = tremolo_marks_token.terminal.split(':')[1]
             else:
@@ -688,22 +695,22 @@ class Delinearizer:
 
         return note_element
 
-    def emit_beams(self, note_element: ET.Element, beam_tokens: list[Token], open_beam_count: int) -> int:
+    def emit_beams(
+        self, note_element: ET.Element, beam_tokens: list[Token], open_beam_count: int
+    ) -> int:
         beam_begin_count = len(
             list(t for t in beam_tokens if t.terminal == 'beam:begin')
         )
-        beam_end_count = len(
-            list(t for t in beam_tokens if t.terminal == 'beam:end')
-        )
+        beam_end_count = len(list(t for t in beam_tokens if t.terminal == 'beam:end'))
         beam_count_delta = beam_begin_count - beam_end_count
         if beam_count_delta < -open_beam_count:
             # if we are about to close more beams then are open,
             # the we are probbably incorrect in how many beams we have open
-            open_beam_count = -beam_count_delta # make it match to close to 0
+            open_beam_count = -beam_count_delta  # make it match to close to 0
 
         emitted_beam_count = None
 
-        if beam_count_delta >= 0: # we are adding more beams
+        if beam_count_delta >= 0:  # we are adding more beams
             for i in range(open_beam_count):
                 e = ET.Element('beam', {'number': str(i + 1)})
                 e.text = 'continue'
@@ -714,7 +721,7 @@ class Delinearizer:
                 e.text = 'begin'
                 note_element.append(e)
             emitted_beam_count = open_beam_count
-        elif beam_count_delta < 0: # we are removing beams
+        elif beam_count_delta < 0:  # we are removing beams
             emitted_beam_count = open_beam_count
             open_beam_count += beam_count_delta
             for i in range(open_beam_count):
@@ -726,9 +733,7 @@ class Delinearizer:
                 e.text = 'end'
                 note_element.append(e)
 
-        hook_tokens = list(
-            t for t in beam_tokens if 'hook' in t.terminal
-        )
+        hook_tokens = list(t for t in beam_tokens if 'hook' in t.terminal)
         for i, token in enumerate(hook_tokens):
             e = ET.Element('beam', {'number': str(emitted_beam_count + i + 1)})
             e.text = token.terminal.split(':')[1].replace('-', ' ')
@@ -741,10 +746,7 @@ class Delinearizer:
         return open_beam_count
 
     def _get_fractional_duration(
-        self,
-        note_type: str,
-        time_modification: str | None,
-        dots: int = 0
+        self, note_type: str, time_modification: str | None, dots: int = 0
     ) -> str:
         assert note_type in NOTE_TYPE_TOKENS
         if time_modification is not None:
@@ -762,7 +764,9 @@ class Delinearizer:
         # handle time modification
         if time_modification is not None:
             denominator, numerator = time_modification.split('in')
-            quarter_multiple = quarter_multiple * Fraction(int(numerator), int(denominator))
+            quarter_multiple = quarter_multiple * Fraction(
+                int(numerator), int(denominator)
+            )
 
         return str(quarter_multiple)
 
@@ -778,8 +782,8 @@ class Delinearizer:
                 else:
                     self._error(
                         token,
-                        f"Additional suffix token '{token.terminal}' " + \
-                            f"for the '{tree.root.terminal}' token."
+                        f"Additional suffix token '{token.terminal}' "
+                        + f"for the '{tree.root.terminal}' token.",
                     )
 
                 del tree.suffixes[i]
@@ -815,7 +819,7 @@ class Delinearizer:
                 else:
                     self._error(
                         token,
-                        f"Additional prefix token for the '{tree.root.terminal}' token."
+                        f"Additional prefix token for the '{tree.root.terminal}' token.",
                     )
 
                 del tree.prefixes[i]
@@ -825,6 +829,10 @@ class Delinearizer:
 
     def _list_unexpected_valencies(self, tree: Tree):
         for token in tree.prefixes:
-            self._error(token, f"Unexpected prefix token for the '{tree.root.terminal}' token.")
+            self._error(
+                token, f"Unexpected prefix token for the '{tree.root.terminal}' token."
+            )
         for token in tree.suffixes:
-            self._error(token, f"Unexpected suffix token for the '{tree.root.terminal}' token.")
+            self._error(
+                token, f"Unexpected suffix token for the '{tree.root.terminal}' token."
+            )

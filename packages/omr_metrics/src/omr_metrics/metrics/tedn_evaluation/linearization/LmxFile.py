@@ -10,6 +10,7 @@ LMX_FILE_VERSION = '1.0'
 
 class LmxFile:
     """Represents a Linearized MusicXML file in memory"""
+
     def __init__(self):
         self.systems: list[list[str]] = []
         'A list of token sequences, one for each system'

@@ -18,7 +18,7 @@ def TEDn_lmx_xml(
     flavor: Literal['full', 'lmx'],
     debug=False,
     canonicalize_gold=True,
-    errout: TextIO | None = None
+    errout: TextIO | None = None,
 ) -> TEDnResult:
     """
     Provides access to the TEDn metric with a nice string-based interface.
@@ -48,10 +48,7 @@ def TEDn_lmx_xml(
     # preprocess gold XML to remove whitespace
     # (not necessary after the TEDn .strip() bugfix, but present just in case...)
     if canonicalize_gold:
-        gold_musicxml = ET.canonicalize(
-            gold_musicxml,
-            strip_text=True
-        )
+        gold_musicxml = ET.canonicalize(gold_musicxml, strip_text=True)
 
     # prepare gold data
     gold_score = ET.fromstring(gold_musicxml)
@@ -59,13 +56,13 @@ def TEDn_lmx_xml(
     gold_parts = gold_score.findall('part')
     assert len(gold_parts) == 1
     gold_part = gold_parts[0]
-    actual_durations_to_fractional(gold_part) # evaluate in fractional durations
+    actual_durations_to_fractional(gold_part)  # evaluate in fractional durations
 
     # prepare predicted data
     try:
         delinearizer = Delinearizer(
             errout=errout,
-            keep_fractional_durations=True # evaluate in fractional durations
+            keep_fractional_durations=True,  # evaluate in fractional durations
         )
         delinearizer.process_text(predicted_lmx)
         predicted_part = delinearizer.part_element
@@ -73,24 +70,21 @@ def TEDn_lmx_xml(
         # should not happen, unless there's a bug in the delinearizer
         if errout is not None:
             print('DELINEARIZATION CRASHED:', traceback.format_exc(), file=errout)
-        predicted_part = ET.Element('part') # pretend empty output
+        predicted_part = ET.Element('part')  # pretend empty output
 
     # prune down to the elements that we actually predict
     # (otherwise TEDn penalizes missing <direction> and various ornaments)
     if flavor == 'lmx':
         pruner = Pruner(
-
             # these are acutally also ignored by TEDn
-            prune_durations=False, # MUST BE FALSE! Is used in backups and forwards
+            prune_durations=False,  # MUST BE FALSE! Is used in backups and forwards
             prune_measure_attributes=False,
             prune_prints=True,
             prune_slur_numbering=True,
-
             # these measure elements are not encoded in LMX, prune them
             prune_directions=True,
             prune_barlines=True,
             prune_harmony=True,
-
         )
         pruner.process_part(gold_part)
         pruner.process_part(predicted_part)

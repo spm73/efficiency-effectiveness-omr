@@ -21,9 +21,7 @@ def fractional_durations_to_actual(part: ET.Element):
     assert len(divisions) == 0, 'Fractional part should not contain <divisions>'
 
     # get all duration values
-    duration_values = set(
-        Fraction(e.text) for e in part.iter('duration')
-    )
+    duration_values = set(Fraction(e.text) for e in part.iter('duration'))
 
     # compute divisions
     denominators = [v.denominator for v in duration_values]

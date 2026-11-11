@@ -119,7 +119,7 @@ class PitchAlternator:
 
         if element.tag == 'note':
             if element.find('chord') is not None:
-                return # chord notes have duration but do not move onset
+                return  # chord notes have duration but do not move onset
 
         duration = Fraction(duration_element.text)
         if element.tag == 'backup':
@@ -180,10 +180,12 @@ class PitchAlternator:
 
         return accidental_to_alteration(actual_accidental)
 
-    def get_carried_accidental(self, pitch: tuple[str, str, str], note_onset: Fraction) -> str | None:
+    def get_carried_accidental(
+        self, pitch: tuple[str, str, str], note_onset: Fraction
+    ) -> str | None:
         accidentals = [
-            accidental for onset, accidental
-            in self._measure_accidentals.get(pitch, [])
+            accidental
+            for onset, accidental in self._measure_accidentals.get(pitch, [])
             if onset <= note_onset
         ]
         if len(accidentals) == 0:
@@ -191,14 +193,14 @@ class PitchAlternator:
         return accidentals[-1]
 
     def get_key_signature_accidental(self, step: str) -> str | None:
-        _SHARPS = ['F', 'C', 'G', 'D', 'A', 'E', 'B'] # fis, cis, gis, ...
-        _FLATS = ['B', 'E', 'A', 'D', 'G', 'C', 'F'] # b, es, as, des, ...
+        _SHARPS = ['F', 'C', 'G', 'D', 'A', 'E', 'B']  # fis, cis, gis, ...
+        _FLATS = ['B', 'E', 'A', 'D', 'G', 'C', 'F']  # b, es, as, des, ...
 
         if self._key_signature > 0:
-            if step in _SHARPS[0:self._key_signature]:
+            if step in _SHARPS[0 : self._key_signature]:
                 return 'sharp'
         elif self._key_signature < 0:
-            if step in _FLATS[0:-self._key_signature]:
+            if step in _FLATS[0 : -self._key_signature]:
                 return 'flat'
 
         return None

@@ -25,7 +25,13 @@ class Pruner:
         self.prune_measure_attributes = prune_measure_attributes
         self.prune_slur_numbering = prune_slur_numbering
 
-        self.measure_prune_tags = {'sound', 'listening', 'figured-bass', 'bookmark', 'grouping'}
+        self.measure_prune_tags = {
+            'sound',
+            'listening',
+            'figured-bass',
+            'bookmark',
+            'grouping',
+        }
         if prune_prints:
             self.measure_prune_tags.add('print')
         if prune_directions:
@@ -35,7 +41,15 @@ class Pruner:
         if prune_harmony:
             self.measure_prune_tags.add('harmony')
 
-        self.note_prune_tags = {'cue', 'lyric', 'instrument', 'play', 'listen', 'notehead-text', 'notehead'}
+        self.note_prune_tags = {
+            'cue',
+            'lyric',
+            'instrument',
+            'play',
+            'listen',
+            'notehead-text',
+            'notehead',
+        }
         if prune_durations:
             self.note_prune_tags.add('duration')
 
@@ -73,8 +87,16 @@ class Pruner:
             prune_children(backup, {'duration'})
 
     def process_attributes(self, attributes: ET.Element):
-        prune_children(attributes, {'instruments', 'staff-details',
-        'measure-style', 'directive', 'part-symbol'})
+        prune_children(
+            attributes,
+            {
+                'instruments',
+                'staff-details',
+                'measure-style',
+                'directive',
+                'part-symbol',
+            },
+        )
 
         if self.prune_durations:
             divisions_element = attributes.find('divisions')
@@ -100,7 +122,7 @@ class Pruner:
         rest_element = note.find('rest')
         if rest_element is not None:
             if len(rest_element) > 0:
-                rest_element[:] = [] # remove children
+                rest_element[:] = []  # remove children
 
         type_element = note.find('type')
         if type_element is not None:
@@ -121,10 +143,18 @@ class Pruner:
                 note.remove(notations_element)
 
     def process_notations(self, notations: ET.Element):
-        allow_children(notations, {
-            'tied', 'slur', 'tuplet', 'ornaments', 'articulations',
-            'fermata', 'arpeggiate'
-        })
+        allow_children(
+            notations,
+            {
+                'tied',
+                'slur',
+                'tuplet',
+                'ornaments',
+                'articulations',
+                'fermata',
+                'arpeggiate',
+            },
+        )
         for element in list(notations):
             if element.tag == 'slur':
                 element.attrib.pop('placement', None)
@@ -134,7 +164,7 @@ class Pruner:
             elif element.tag == 'tuplet':
                 element.attrib.pop('bracket', None)
                 element.attrib.pop('show-number', None)
-                element[:] = [] # clear children
+                element[:] = []  # clear children
             elif element.tag == 'fermata' or element.tag == 'arpeggiate':
                 element.attrib.clear()
             elif element.tag == 'articulations':
@@ -147,34 +177,24 @@ class Pruner:
                     notations.remove(element)
 
     def process_articulations(self, articulations: ET.Element):
-        allow_children(articulations, {
-            'staccato', 'accent', 'strong-accent', 'tenuto'
-        })
+        allow_children(articulations, {'staccato', 'accent', 'strong-accent', 'tenuto'})
         for element in articulations:
             element.clear()
 
     def process_ornaments(self, ornaments: ET.Element):
-        allow_children(ornaments, {
-            'tremolo', 'trill-mark'
-        })
+        allow_children(ornaments, {'tremolo', 'trill-mark'})
         for element in list(ornaments):
             if element.tag == 'trill-mark':
                 element.clear()
 
 
 def prune_children(element: ET.Element, tags: set):
-    children_to_remove = [
-        ch for ch in element
-        if ch.tag in tags
-    ]
+    children_to_remove = [ch for ch in element if ch.tag in tags]
     for ch in children_to_remove:
         element.remove(ch)
 
 
 def allow_children(element: ET.Element, tags: set):
-    children_to_remove = [
-        ch for ch in element
-        if ch.tag not in tags
-    ]
+    children_to_remove = [ch for ch in element if ch.tag not in tags]
     for ch in children_to_remove:
         element.remove(ch)

@@ -32,7 +32,7 @@ def split_part_to_systems(
     part: ET.Element,
     emit_attributes_header=True,
     attributes_to_emit=['divisions', 'key', 'staves', 'clef'],
-    remove_page_and_system_breaks=True
+    remove_page_and_system_breaks=True,
 ) -> list[Page]:
     """
     Splits a MusicXML <part> element up into multiple <part> elements by
@@ -40,18 +40,18 @@ def split_part_to_systems(
 
     part: Element
         The input <part> XML element
-    
+
     emit_attributes_header: bool
         When true, the <attributes> element is added to the
         start of each system after splitting to make the resulting
         measures a valid MusicXML part.
-    
+
     emit_attributes: list
         What <attributes> children to re-emit with each new system.
         The default contains clefs and key signature, which is typically
         present on each system in the music notation. It also contains
         divisions and staves, which is metadata useful for MusicXML completeness.
-    
+
     remove_page_and_system_breaks: bool
         When true, the page and system breaks on the measures are removed.
     """
@@ -65,11 +65,11 @@ def split_part_to_systems(
     page.append_system(system)
 
     tracked_attributes = {
-        'divisions': None, # Optional[ET.Element]
-        'key': None, # Optional[ET.Element]
-        'time': None, # Optional[ET.Element]
-        'staves': None, # Optional[ET.Element]
-        'clef': {} # Dict[int, ET.Element]
+        'divisions': None,  # Optional[ET.Element]
+        'key': None,  # Optional[ET.Element]
+        'time': None,  # Optional[ET.Element]
+        'staves': None,  # Optional[ET.Element]
+        'clef': {},  # Dict[int, ET.Element]
     }
 
     for original_measure in part:
@@ -104,7 +104,11 @@ def split_part_to_systems(
         head_attributes = get_head_attributes(measure, create_if_missing=False)
         if head_attributes is not None:
             _update_tracked_attributes(tracked_attributes, head_attributes)
-        if emit_attributes_header and new_system_measure and _something_is_tracked(tracked_attributes):
+        if (
+            emit_attributes_header
+            and new_system_measure
+            and _something_is_tracked(tracked_attributes)
+        ):
             head_attributes = get_head_attributes(measure, create_if_missing=True)
             _emit_header(tracked_attributes, head_attributes, attributes_to_emit)
         for attributes_element in measure.iterfind('attributes'):
@@ -138,10 +142,7 @@ def _update_tracked_attributes(tracked_attributes: dict, attributes: ET.Element)
         staves = int(staves_element.text)
         assert staves > 0
         tracked_attributes['staves'] = staves_element
-        clefs_to_clear = [
-            s for s in tracked_attributes['clef'].keys()
-            if s > staves
-        ]
+        clefs_to_clear = [s for s in tracked_attributes['clef'].keys() if s > staves]
         for s in clefs_to_clear:
             del tracked_attributes['clef'][s]
 
@@ -152,52 +153,45 @@ def _update_tracked_attributes(tracked_attributes: dict, attributes: ET.Element)
         tracked_attributes['clef'][staff] = clef_element
 
 
-def _emit_header(tracked_attributes: dict, attributes: ET.Element, attributes_to_emit: list):
+def _emit_header(
+    tracked_attributes: dict, attributes: ET.Element, attributes_to_emit: list
+):
     # divisions
     if 'divisions' in attributes_to_emit:
         divisions_element = attributes.find('divisions')
         if divisions_element is None and tracked_attributes['divisions'] is not None:
-            attributes.append(
-                copy.deepcopy(tracked_attributes['divisions'])
-            )
+            attributes.append(copy.deepcopy(tracked_attributes['divisions']))
 
     # key
     if 'key' in attributes_to_emit:
         key_element = attributes.find('key')
         if key_element is None and tracked_attributes['key'] is not None:
-            attributes.append(
-                copy.deepcopy(tracked_attributes['key'])
-            )
+            attributes.append(copy.deepcopy(tracked_attributes['key']))
 
     # time
     if 'time' in attributes_to_emit:
         time_element = attributes.find('time')
         if time_element is None and tracked_attributes['time'] is not None:
-            attributes.append(
-                copy.deepcopy(tracked_attributes['time'])
-            )
+            attributes.append(copy.deepcopy(tracked_attributes['time']))
 
     # staves
     if 'staves' in attributes_to_emit:
         staves_element = attributes.find('staves')
         if staves_element is None and tracked_attributes['staves'] is not None:
-            attributes.append(
-                copy.deepcopy(tracked_attributes['staves'])
-            )
+            attributes.append(copy.deepcopy(tracked_attributes['staves']))
 
     # clef
     if 'clef' in attributes_to_emit:
         for number in sorted(tracked_attributes['clef'].keys()):
             try:
                 _ = next(
-                    e for e in attributes.iterfind('clef')
+                    e
+                    for e in attributes.iterfind('clef')
                     if e.get('number', '1') == str(number)
                 )
             except StopIteration:
                 # the clef element is not present, add it
-                attributes.append(
-                    copy.deepcopy(tracked_attributes['clef'][number])
-                )
+                attributes.append(copy.deepcopy(tracked_attributes['clef'][number]))
 
     sort_attributes(attributes)
 

@@ -35,26 +35,24 @@ class MxlFile:
         part_list = self.tree.getroot().find('part-list')
         for part in part_list.findall('score-part'):
             if part.find('score-instrument/instrument-name').text in [
-                'Piano', 'Grand Piano', 'Acoustic Grand Piano',
-                'Harpsichord', 'Pianoforte', 'Piano (2)'
+                'Piano',
+                'Grand Piano',
+                'Acoustic Grand Piano',
+                'Harpsichord',
+                'Pianoforte',
+                'Piano (2)',
             ]:
                 return part.attrib['id']
-            if part.find('part-name').text in [
-                'Pianoforte'
-            ]:
+            if part.find('part-name').text in ['Pianoforte']:
                 return part.attrib['id']
-        raise Exception(
-            'No piano part found:\n' \
-                + str(ET.tostring(part_list), 'utf-8')
-        )
+        raise Exception('No piano part found:\n' + str(ET.tostring(part_list), 'utf-8'))
 
     def get_piano_part(self) -> ET.Element:
         """Returns the <part> element of the piano, containing measures."""
         part_id = self.resolve_piano_part_id()
 
         parts = [
-            part for part in self.tree.findall('part')
-            if part.attrib['id'] == part_id
+            part for part in self.tree.findall('part') if part.attrib['id'] == part_id
         ]
         assert len(parts) == 1
         part = parts[0]

@@ -23,9 +23,13 @@ class TEDnMetric(OMRMetric):
         total_edit_cost = 0
 
         with open(csv_path, 'w', encoding='utf-8') as csv_file:
-            csv_file.write('prediction path,ground truth path,edit cost,gold cost,normalized edit cost\n')
+            csv_file.write(
+                'prediction path,ground truth path,edit cost,gold cost,normalized edit cost\n'
+            )
 
-            for pred_path, gt_path in pair_predictions_with_gt(predicted_dir, ground_truth_dir):
+            for pred_path, gt_path in pair_predictions_with_gt(
+                predicted_dir, ground_truth_dir
+            ):
                 pred_lmx = pred_path.read_text(encoding='utf-8').strip()
                 gt_musicxml = gt_path.read_text(encoding='utf-8')
 
@@ -38,5 +42,7 @@ class TEDnMetric(OMRMetric):
                     f'{pred_path},{gt_path},{result.edit_cost},{result.gold_cost},{result.normalized_edit_cost}\n'
                 )
 
-        mean_tedn = 100. * (total_edit_cost / total_gold_cost) if total_gold_cost > 0 else 0.0
+        mean_tedn = (
+            100.0 * (total_edit_cost / total_gold_cost) if total_gold_cost > 0 else 0.0
+        )
         return (mean_tedn, csv_path)

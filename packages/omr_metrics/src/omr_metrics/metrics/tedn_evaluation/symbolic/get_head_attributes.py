@@ -5,7 +5,9 @@
 import xml.etree.ElementTree as ET
 
 
-def get_head_attributes(measure: ET.Element, create_if_missing=False) -> ET.Element | None:
+def get_head_attributes(
+    measure: ET.Element, create_if_missing=False
+) -> ET.Element | None:
     """Returns the head <attributes> element in the tag. This is the first occurence
     of this element, that typically contains clefs, signatures and other head data"""
 

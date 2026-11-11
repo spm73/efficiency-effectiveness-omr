@@ -47,8 +47,12 @@ def TEDn(predicted_element: ET.Element, gold_element: ET.Element) -> 'TEDnResult
     The code is based on:
     https://github.com/ufal/omreval/blob/master/evaluations/code/omreval/omreval/treedist_eval.py
     """
-    assert gold_element.tag in ['part', 'score-partwise'], 'Unsupported input element type'
-    assert gold_element.tag == predicted_element.tag, 'Both arguments must be of the same element type'
+    assert gold_element.tag in ['part', 'score-partwise'], (
+        'Unsupported input element type'
+    )
+    assert gold_element.tag == predicted_element.tag, (
+        'Both arguments must be of the same element type'
+    )
 
     start_time = time.time()
 
@@ -63,22 +67,24 @@ def TEDn(predicted_element: ET.Element, gold_element: ET.Element) -> 'TEDnResult
 
     # Argument order: "How much does it cost to turn prediction into the true tree?"
     edit_cost = zss.distance(
-        predicted_element, gold_element,
+        predicted_element,
+        gold_element,
         get_children=metric_class.get_children,
         update_cost=metric_class.update,
         insert_cost=metric_class.insert,
-        remove_cost=metric_class.remove
+        remove_cost=metric_class.remove,
     )
 
     # the cost to create the gold tree from one-node tree
     # (used for error normalization)
     # (this computation is fast, O(N) compared to the previous one O(N^2))
     gold_cost = zss.distance(
-        ET.Element(predicted_element.tag), gold_element,
+        ET.Element(predicted_element.tag),
+        gold_element,
         get_children=metric_class.get_children,
         update_cost=metric_class.update,
         insert_cost=metric_class.insert,
-        remove_cost=metric_class.remove
+        remove_cost=metric_class.remove,
     )
 
     end_time = time.time()
@@ -86,16 +92,12 @@ def TEDn(predicted_element: ET.Element, gold_element: ET.Element) -> 'TEDnResult
     return TEDnResult(
         gold_cost=gold_cost,
         edit_cost=edit_cost,
-        evaluation_time_seconds=(end_time - start_time)
+        evaluation_time_seconds=(end_time - start_time),
     )
 
 
 class TEDnResult:
-    def __init__(self,
-        gold_cost: int,
-        edit_cost: int,
-        evaluation_time_seconds: float
-    ):
+    def __init__(self, gold_cost: int, edit_cost: int, evaluation_time_seconds: float):
         self.gold_cost = int(gold_cost)
         self.edit_cost = int(edit_cost)
         self.evaluation_time_seconds: float = evaluation_time_seconds
@@ -106,10 +108,10 @@ class TEDnResult:
 
     def __repr__(self) -> str:
         return (
-            'TEDnResult(' +
-            f'gold_cost={self.gold_cost}, ' +
-            f'edit_cost={self.edit_cost}, ' +
-            f'evaluation_time_seconds={round(self.evaluation_time_seconds, 2)})'
+            'TEDnResult('
+            + f'gold_cost={self.gold_cost}, '
+            + f'edit_cost={self.edit_cost}, '
+            + f'evaluation_time_seconds={round(self.evaluation_time_seconds, 2)})'
         )
 
 
@@ -124,6 +126,7 @@ class TEDnResult:
 class ZSSMetricClass:
     """Base class for providing costs/metrics to the ZSS tree edit distance
     module."""
+
     @staticmethod
     def get_children(e):
         raise NotImplementedError()
@@ -145,6 +148,7 @@ class Xml4ZSS(ZSSMetricClass):
     """A class that defines how edit operation costs should
     be computed from ``xml.etree.ElementTree.Element`` nodes.
     Pass to ``zss.distance()``"""
+
     @staticmethod
     def get_children(e: ET.Element) -> list[ET.Element]:
         return list(e)
@@ -180,15 +184,14 @@ class Xml4ZSS(ZSSMetricClass):
 
 class Xml4ZSS_Filtered(Xml4ZSS):
     """Filters out MusicXML entities irrelevant to evaluation."""
+
     filtered_out = {
         # https://www.w3.org/2021/06/musicxml40/musicxml-reference/element-tree/
-
         # ignored everywhere
         '*': {
             'footnote',
             'level',
         },
-
         # ignored in elements as direct children
         'score-partwise': {
             'work',
@@ -208,8 +211,8 @@ class Xml4ZSS_Filtered(Xml4ZSS):
             'duration',
             'listen',
             'play',
-            'tie', # sound, for notation is <tied>
-        }
+            'tie',  # sound, for notation is <tied>
+        },
     }
 
     @staticmethod
@@ -281,14 +284,18 @@ class PitchCoder:
     Note: capital R is reserved for rests in note coding, so it's not a part
     of pitch encoding letters.
     """
-    code_letters = '0123456789' + \
-                   'abcdefghijklmnopqrstuvwxyz' + \
-                   'ABCDEFGHIJKLMNOPQ' + 'STUVWXYZ' + \
-                   '.,!?:;/\\|-_=+><[]{}()*&^%$#@~`' + \
-                   'áčďéěíňóřšťúůýžäëïöüÿ' + \
-                   'ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽÄËÏÖÜŸ' + \
-                   'бгґдєйжилпфцчшщьюя' + \
-                   'БГҐДЄЙЖИЛПФЦЧШЩЬЮЯ'
+
+    code_letters = (
+        '0123456789'
+        + 'abcdefghijklmnopqrstuvwxyz'
+        + 'ABCDEFGHIJKLMNOPQ'
+        + 'STUVWXYZ'
+        + '.,!?:;/\\|-_=+><[]{}()*&^%$#@~`'
+        + 'áčďéěíňóřšťúůýžäëïöüÿ'
+        + 'ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽÄËÏÖÜŸ'
+        + 'бгґдєйжилпфцчшщьюя'
+        + 'БГҐДЄЙЖИЛПФЦЧШЩЬЮЯ'
+    )
 
     def __init__(self):
         self.n_pitches = 0
@@ -301,9 +308,7 @@ class PitchCoder:
         that can be used to index the codes dict.
         """
         # https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/pitch/
-        pitch_values = {'step': 'C',
-                         'alter': '0',
-                         'octave': '0'}
+        pitch_values = {'step': 'C', 'alter': '0', 'octave': '0'}
         for e in pitch_element:
             pitch_values[e.tag] = e.text
         pitch_index = tuple(pitch_values.values())
@@ -315,8 +320,10 @@ class PitchCoder:
 
         if pitch_index not in self.codes:
             if self.n_pitches == len(PitchCoder.code_letters):
-                raise ValueError(f'Too many distinct entities to encode, only {len(PitchCoder.code_letters)}'
-                                 ' codes available.')
+                raise ValueError(
+                    f'Too many distinct entities to encode, only {len(PitchCoder.code_letters)}'
+                    ' codes available.'
+                )
             self.codes[pitch_index] = PitchCoder.code_letters[self.n_pitches]
             self.n_pitches += 1
 
@@ -340,21 +347,20 @@ class NoteContentCoder:
     One position in the encoding should correspond roughly to one choice
     that needs to be made upon inserting the note.
     """
+
     note_type_table = {
-        '1024th': '0', # added (was not in the original code)
+        '1024th': '0',  # added (was not in the original code)
         '512th': '0',
         '256th': '0',
         '128th': '0',
         '64th': '1',
-
-        '32nd': '2', # the original code
+        '32nd': '2',  # the original code
         '16th': '3',
         'eighth': '4',
         'quarter': '5',
         'half': '6',
         'whole': '7',
-
-        'breve': '8', # added (was not in the original code)
+        'breve': '8',  # added (was not in the original code)
         'long': '9',
         'maxima': '9',
     }
@@ -412,10 +418,7 @@ def encode_notes(root: ET.Element, coder: NoteContentCoder):
     for note in root.iter('note'):
         code = coder.encode(note)
         note.text = code
-        to_remove = [
-            e for e in note
-            if e.tag in NoteContentCoder.ENCODES_TAGS
-        ]
+        to_remove = [e for e in note if e.tag in NoteContentCoder.ENCODES_TAGS]
         for e in to_remove:
             note.remove(e)
 

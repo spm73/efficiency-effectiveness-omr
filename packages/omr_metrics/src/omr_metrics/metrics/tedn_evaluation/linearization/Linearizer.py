@@ -10,17 +10,34 @@ from typing import TextIO
 
 from .vocabulary import *
 
-IGNORED_MEASURE_ELEMENTS = set([
-    # https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/measure-partwise/
-    'direction', 'harmony', 'figured-bass', 'print', 'sound', 'listening',
-    'grouping', 'link', 'bookmark', 'barline'
-])
+IGNORED_MEASURE_ELEMENTS = set(
+    [
+        # https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/measure-partwise/
+        'direction',
+        'harmony',
+        'figured-bass',
+        'print',
+        'sound',
+        'listening',
+        'grouping',
+        'link',
+        'bookmark',
+        'barline',
+    ]
+)
 
-IGNORED_ATTRIBUTES_ELEMENTS = set([
-    # https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/attributes/
-    'footnote', 'level', 'part-symbol', 'instruments', 'staff-details',
-    'directive', 'measure-style'
-])
+IGNORED_ATTRIBUTES_ELEMENTS = set(
+    [
+        # https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/attributes/
+        'footnote',
+        'level',
+        'part-symbol',
+        'instruments',
+        'staff-details',
+        'directive',
+        'measure-style',
+    ]
+)
 
 
 # NOTE: Use assert only for very major things. For everything else,
@@ -38,23 +55,23 @@ class Linearizer:
         self.fail_on_unknown_tokens = fail_on_unknown_tokens
 
         # within-part state
-        self._part_id: str | None = None # current part ID
-        self._measure_number: str | None = None # current measure number
-        self._divisions: int | None = None # time units per one quarter note
-        self._beats_per_measure: int | None = None # time signature top
-        self._beat_type: int | None = None # time signature bottom
-        self._measure_duration: int | None = None # time-units per measure
-        self._staves: int | None = None # number of staves
-        self._clefs: dict[int, str] = {} # clef tokens for staves
-        self._key_signature_fifths: int | None = None # key signature
+        self._part_id: str | None = None  # current part ID
+        self._measure_number: str | None = None  # current measure number
+        self._divisions: int | None = None  # time units per one quarter note
+        self._beats_per_measure: int | None = None  # time signature top
+        self._beat_type: int | None = None  # time signature bottom
+        self._measure_duration: int | None = None  # time-units per measure
+        self._staves: int | None = None  # number of staves
+        self._clefs: dict[int, str] = {}  # clef tokens for staves
+        self._key_signature_fifths: int | None = None  # key signature
 
         # within-measure state
-        self._stem_orientation: str | None = None # "up", "down", None
-        self._staff: str | None = None # "1", "2", None
-        self._onset: int = 0 # in duration units
-        self._voice: str | None = None # "1", "2", ... "8", None
-        self._previous_note_duration: int | None = None # for chord checks
-        self._previous_note_pitch: str | None = None # for chord checks
+        self._stem_orientation: str | None = None  # "up", "down", None
+        self._staff: str | None = None  # "1", "2", None
+        self._onset: int = 0  # in duration units
+        self._voice: str | None = None  # "1", "2", ... "8", None
+        self._previous_note_duration: int | None = None  # for chord checks
+        self._previous_note_pitch: str | None = None  # for chord checks
 
     def _error(self, *values):
         header = f'[ERROR][P:{self._part_id} M:{self._measure_number}]:'
@@ -87,7 +104,7 @@ class Linearizer:
         self._part_id = part.attrib.get('id')
         for measure in part:
             if measure.tag is ET.Comment:
-                continue # ignore comments
+                continue  # ignore comments
 
             assert measure.tag == 'measure'
 
@@ -156,7 +173,9 @@ class Linearizer:
             is_measure_rest = rest_element.attrib.get('measure') == 'yes'
         else:
             pitch_element = note.find('pitch')
-            pitch_token = pitch_element.find('step').text + pitch_element.find('octave').text
+            pitch_token = (
+                pitch_element.find('step').text + pitch_element.find('octave').text
+            )
             assert pitch_token in PITCH_TOKENS, 'Invalid pitch: ' + pitch_token
             self._emit(pitch_token)
 
@@ -206,8 +225,7 @@ class Linearizer:
         if stem_element is not None:
             if stem_element.text not in ['up', 'down', 'none']:
                 self._error(
-                    f"Unknown stem type '{stem_element.text}'.",
-                    ET.tostring(note)
+                    f"Unknown stem type '{stem_element.text}'.", ET.tostring(note)
                 )
             else:
                 if self._stem_orientation != stem_element.text:
@@ -229,7 +247,13 @@ class Linearizer:
 
         # [beam]
         for beam in note.findall('beam'):
-            assert beam.text in ['begin', 'end', 'continue', 'forward hook', 'backward hook']
+            assert beam.text in [
+                'begin',
+                'end',
+                'continue',
+                'forward hook',
+                'backward hook',
+            ]
             if beam.text != 'continue':
                 if beam.text == 'forward hook':
                     self._emit('beam:forward-hook')
@@ -263,7 +287,9 @@ class Linearizer:
             assert duration > 0
 
         # check assumptions about the linearization process
-        self._verify_note_duration(duration, note, measure, is_measure_rest, is_grace_note)
+        self._verify_note_duration(
+            duration, note, measure, is_measure_rest, is_grace_note
+        )
         self._verify_chords(duration, pitch_token, is_chord, note, measure)
 
         # perform on-exit state changes
@@ -282,7 +308,7 @@ class Linearizer:
         for slur_element in notations.findall('slur'):
             slur_type = slur_element.attrib.get('type')
             if slur_type == 'continue':
-                pass # ignore
+                pass  # ignore
             else:
                 assert slur_type in ['start', 'stop']
                 self._emit('slur:' + slur_type)
@@ -333,8 +359,12 @@ class Linearizer:
             self._emit('trill-mark')
 
     def _verify_note_duration(
-        self, duration: int | None, note: ET.Element, measure: ET.Element,
-        is_measure_rest: bool, is_grace_note: bool
+        self,
+        duration: int | None,
+        note: ET.Element,
+        measure: ET.Element,
+        is_measure_rest: bool,
+        is_grace_note: bool,
     ):
         if duration is None:
             return
@@ -344,9 +374,11 @@ class Linearizer:
             if duration != self._measure_duration:
                 self._error(
                     'Measure rest does not have expected duration.',
-                    'Divisions:', + self._divisions,
-                    'Measure duration:', self._measure_duration,
-                    ET.tostring(note)
+                    'Divisions:',
+                    +self._divisions,
+                    'Measure duration:',
+                    self._measure_duration,
+                    ET.tostring(note),
                 )
             return
 
@@ -355,9 +387,11 @@ class Linearizer:
         if expected_duration != duration:
             self._error(
                 'Note does not have expected duration.',
-                'Expected:', expected_duration_float,
-                'Actual:', duration,
-                ET.tostring(note)
+                'Expected:',
+                expected_duration_float,
+                'Actual:',
+                duration,
+                ET.tostring(note),
             )
 
     def _expected_note_duration(self, note: ET.Element) -> int:
@@ -365,7 +399,9 @@ class Linearizer:
         note_type = type_element.text
 
         # simple conversion
-        expected_duration: Fraction = NOTE_TYPE_TO_QUARTER_MULTIPLE[note_type] * self._divisions
+        expected_duration: Fraction = (
+            NOTE_TYPE_TO_QUARTER_MULTIPLE[note_type] * self._divisions
+        )
 
         # handle duration dots
         dot_duration = expected_duration / 2
@@ -387,32 +423,32 @@ class Linearizer:
         # Either they play 4D Chess, or some random contributor on the internet
         # put round() there because he felt like so. Either way, we have to
         # round as well to get the same results.
-        return round(expected_duration), float(expected_duration) # keep the floats for error handling
+        return round(expected_duration), float(
+            expected_duration
+        )  # keep the floats for error handling
         # assert expected_duration.denominator == 1
         # return expected_duration.numerator
 
     def _verify_chords(
-        self, duration: int | None, pitch_token: str | None,
-        is_chord: bool, note: ET.Element, measure: ET.Element
+        self,
+        duration: int | None,
+        pitch_token: str | None,
+        is_chord: bool,
+        note: ET.Element,
+        measure: ET.Element,
     ):
         if not is_chord:
             return
 
         # verify duration
         if duration != self._previous_note_duration:
-            self._error(
-                'Chord notes have varying duration.',
-                ET.tostring(note)
-            )
+            self._error('Chord notes have varying duration.', ET.tostring(note))
 
         # verify pitch order
         previous_order = PITCH_TOKENS.index(self._previous_note_pitch)
         current_order = PITCH_TOKENS.index(pitch_token)
         if previous_order > current_order:
-            self._error(
-                'Chord notes must have ascending pitches.',
-                ET.tostring(note)
-            )
+            self._error('Chord notes must have ascending pitches.', ET.tostring(note))
 
     def process_attributes(self, attributes: ET.Element):
         # the order of elements is well defined
@@ -445,9 +481,9 @@ class Linearizer:
         # check that all elements have been processed
         for element in attributes:
             if element.tag in ['divisions', 'key', 'time', 'staves', 'clef']:
-                pass # has been processed already
+                pass  # has been processed already
             elif element.tag in IGNORED_ATTRIBUTES_ELEMENTS:
-                pass # ignored
+                pass  # ignored
             else:
                 self._error('Unexpected <attributes> element:', element, element.attrib)
 
@@ -465,7 +501,9 @@ class Linearizer:
         beats_element = time.find('beats')
         assert beats_element is not None, '<beats> must be present in <time> element'
         beat_type_element = time.find('beat-type')
-        assert beat_type_element is not None, '<beat-type> must be present in <time> element'
+        assert beat_type_element is not None, (
+            '<beat-type> must be present in <time> element'
+        )
 
         self._beats_per_measure = int(beats_element.text)
         assert self._beats_per_measure > 0
@@ -482,7 +520,9 @@ class Linearizer:
         quarters_per_beat_type = beat_type_fraction / Fraction(1, 4)
         quarters_per_measure = quarters_per_beat_type * self._beats_per_measure
         time_units_per_measure = quarters_per_measure * self._divisions
-        assert time_units_per_measure.denominator == 1, 'Measure duration calculation failed'
+        assert time_units_per_measure.denominator == 1, (
+            'Measure duration calculation failed'
+        )
         self._measure_duration = time_units_per_measure.numerator
 
     def process_key_signature(self, key: ET.Element | None):
@@ -497,8 +537,7 @@ class Linearizer:
         for clef in clefs:
             staff_number = int(clef.attrib.get('number', '1'))
             clef_token = (
-                'clef:' + clef.find('sign').text.upper()
-                    + clef.find('line').text
+                'clef:' + clef.find('sign').text.upper() + clef.find('line').text
             )
             clefs_to_print[staff_number] = clef_token
 
@@ -508,7 +547,7 @@ class Linearizer:
         # now we can print all the clefs to be printed, IN THE PROPER ORDER
         for staff_number in sorted(clefs_to_print.keys()):
             self._emit(clefs_to_print[staff_number])
-            if self._staves is not None: # emit staff number only if we're multistaff
+            if self._staves is not None:  # emit staff number only if we're multistaff
                 self._emit('staff:' + str(staff_number))
 
     def process_backup(self, backup: ET.Element, measure: ET.Element):
@@ -549,7 +588,7 @@ class Linearizer:
         assert NOTE_TYPE_TOKENS[-1] == 'maxima'
 
         remainder = duration
-        step = self._divisions * 32 # 32 quarters in one maxima
+        step = self._divisions * 32  # 32 quarters in one maxima
 
         for note_type in reversed(NOTE_TYPE_TOKENS):
             if remainder <= 0:
@@ -563,8 +602,10 @@ class Linearizer:
         if remainder != 0:
             self._error(
                 # possible solution: make the forward a tuplet note
-                'Duration could not be split up to note types for ' + \
-                'forward/backup. This is most likely a tuplet forward.',
-                'Duration:', duration,
-                'Divisions:', self._divisions
+                'Duration could not be split up to note types for '
+                + 'forward/backup. This is most likely a tuplet forward.',
+                'Duration:',
+                duration,
+                'Divisions:',
+                self._divisions,
             )

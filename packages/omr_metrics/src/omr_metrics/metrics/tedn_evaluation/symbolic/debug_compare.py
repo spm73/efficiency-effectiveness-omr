@@ -27,14 +27,8 @@ def compare_measures(expected: ET.Element, given: ET.Element):
 
 
 def compare_elements(measure_number: str, expected: ET.Element, given: ET.Element):
-    e = ET.canonicalize(
-        ET.tostring(expected),
-        strip_text=True
-    )
-    g = ET.canonicalize(
-        ET.tostring(given),
-        strip_text=True
-    )
+    e = ET.canonicalize(ET.tostring(expected), strip_text=True)
+    g = ET.canonicalize(ET.tostring(given), strip_text=True)
     if e != g:
         print()
         print('MEASURE: ', measure_number)

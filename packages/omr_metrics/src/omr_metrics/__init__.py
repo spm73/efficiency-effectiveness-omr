@@ -1,2 +1,1 @@
-def main() -> None:
-    print('Hello from omr-metrics!')
+from .omr_metrics import omr_metrics

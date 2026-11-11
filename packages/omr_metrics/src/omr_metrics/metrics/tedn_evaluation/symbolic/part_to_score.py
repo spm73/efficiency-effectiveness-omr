@@ -6,10 +6,7 @@ import xml.etree.ElementTree as ET
 
 
 def part_to_score(
-    part: ET.Element,
-    part_id='P2',
-    part_name='Piano',
-    musicxml_version='3.1'
+    part: ET.Element, part_id='P2', part_name='Piano', musicxml_version='3.1'
 ) -> ET.ElementTree:
     """Embeds a <part> element within a MusicXML <score-partwise> file"""
 
