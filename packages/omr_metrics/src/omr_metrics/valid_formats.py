@@ -5,3 +5,5 @@ VALID_FORMATS = {
     'kern': ('humdrum', '.krn'),
     'humdrum': ('humdrum', '.krn'),
 }
+
+VALID_TREE_FORMATS = {'musicxml'}
