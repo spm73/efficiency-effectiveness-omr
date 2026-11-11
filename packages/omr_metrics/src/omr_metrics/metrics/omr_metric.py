@@ -10,4 +10,4 @@ class OMRMetric(ABC):
         pass
 
     def name(self) -> str:
-        return self.__class__.__name__.replace('Metric', '')
+        return self.__class__.__name__.removesuffix('Metric')
