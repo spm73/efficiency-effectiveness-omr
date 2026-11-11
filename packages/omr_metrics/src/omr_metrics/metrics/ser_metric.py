@@ -19,7 +19,7 @@ class SERMetric(OMRMetric):
     ) -> tuple[float, Path]:
         ser_per_prediction = []
         with open(SERMetric.OUTPUT_FILE, 'w') as csv_file:
-            csv_file.write('prediction path,ground truth path,ser')
+            csv_file.write('prediction path,ground truth path,ser\n')
             for prediction, ground_truth in pair_predictions_with_gt(
                 predicted_dir, ground_truth_dir
             ):
@@ -31,7 +31,7 @@ class SERMetric(OMRMetric):
                 ):
                     ser += levenshtein(token_prediction, token_ground_truth)
                 ser_per_prediction.append(ser)
-                csv_file.write(f'{prediction},{ground_truth},{ser}')
+                csv_file.write(f'{prediction},{ground_truth},{ser}\n')
 
         mean_ser = sum(ser_per_prediction) / len(ser_per_prediction)
         return (mean_ser, self.OUTPUT_FILE)
