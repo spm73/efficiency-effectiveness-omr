@@ -38,5 +38,5 @@ class TEDnMetric(OMRMetric):
                     f'{pred_path},{gt_path},{result.edit_cost},{result.gold_cost},{result.normalized_edit_cost}\n'
                 )
 
-        mean_tedn = (total_edit_cost / total_gold_cost) if total_gold_cost > 0 else 0.0
+        mean_tedn = 100. * (total_edit_cost / total_gold_cost) if total_gold_cost > 0 else 0.0
         return (mean_tedn, csv_path)
