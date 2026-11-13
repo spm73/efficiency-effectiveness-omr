@@ -1,7 +1,25 @@
 import argparse
 from pathlib import Path
 
-from omr_metrics.omr_metrics import omr_metrics
+from omr_metrics.omr_metrics import omr_metrics, supported_metrics
+from omr_metrics.valid_formats import VALID_FORMATS
+
+
+def _metrics_list(value: str) -> list[str]:
+    supported = supported_metrics()
+    metrics = [m.strip() for m in value.split(',') if m.strip()]
+
+    if not metrics:
+        raise argparse.ArgumentTypeError('At least one metric must be provided.')
+
+    unsupported = [m for m in metrics if m not in supported]
+    if unsupported:
+        raise argparse.ArgumentTypeError(
+            f'Unsupported metric(s): {", ".join(unsupported)}. '
+            f'Supported metrics are: {", ".join(supported)}'
+        )
+
+    return metrics
 
 
 def main() -> None:
@@ -14,13 +32,18 @@ def main() -> None:
     )
     parser.add_argument(
         '--metrics',
-        type=str,
+        type=_metrics_list,
         required=True,
-        help='Comma-separated list of metrics that the program should compute (e.g., m1,m2).',
+        metavar='METRIC[,METRIC...]',
+        help=(
+            'Comma-separated list of metrics that the program should compute '
+            f'(supported: {", ".join(supported_metrics())}).'
+        ),
     )
     parser.add_argument(
         '--evaluation-format',
-        type=str,
+        type=lambda value: value.strip().lower(),
+        choices=sorted(VALID_FORMATS),
         required=True,
         help='Format in which the evaluation is performed.',
     )
@@ -39,14 +62,12 @@ def main() -> None:
 
     args = parser.parse_args()
 
-    metrics_list = [m.strip() for m in args.metrics.split(',') if m.strip()]
-
     omr_metrics(
         predicted_dir=args.predicted_dir,
         ground_truth_dir=args.ground_truth_dir,
         output_dir=args.output_dir,
         evaluation_format=args.evaluation_format,
-        metrics=metrics_list,
+        metrics=args.metrics,
     )
 
 

@@ -50,10 +50,16 @@ def _convert_files(
     return eval_predicted_dir, eval_ground_truth_dir
 
 
+def supported_metrics() -> dict[str, type[OMRMetric]]:
+    """Return the metrics supported by the library, keyed by their CLI name."""
+    return {
+        cls.__name__.removesuffix('Metric').lower(): cls
+        for cls in OMRMetric.__subclasses__()
+    }
+
+
 def _parse_metrics(metrics: list[str], evaluation_format: str) -> list[OMRMetric]:
-    supported_metrics_map = {}
-    for cls in OMRMetric.__subclasses__():
-        supported_metrics_map[cls.__name__.removesuffix('Metric').lower()] = cls
+    supported_metrics_map = supported_metrics()
 
     metric_instances = []
     for m in metrics:
