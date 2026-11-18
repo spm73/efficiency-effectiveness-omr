@@ -14,10 +14,10 @@ def _convert_files(
 ) -> tuple[Path, Path]:
     if evaluation_format == 'musicxml':
         valid_exts = {'.musicxml', '.xml'}
-    elif evaluation_format == 'abc':
-        valid_exts = {'.abc'}
-    elif evaluation_format in ('kern', 'humdrum'):
-        valid_exts = {'.krn', '.kern', '.humdrum'}
+    # elif evaluation_format == 'abc':
+    #     valid_exts = {'.abc'}
+    # elif evaluation_format in ('kern', 'humdrum'):
+    #     valid_exts = {'.krn', '.kern', '.humdrum'}
     else:
         valid_exts = {VALID_FORMATS[evaluation_format][1]}
 
