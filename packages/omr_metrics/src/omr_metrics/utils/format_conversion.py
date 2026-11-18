@@ -4,6 +4,8 @@ import music21
 
 from omr_metrics.valid_formats import VALID_FORMATS
 
+from .conversion_exception import ConversionException
+
 
 def convert_to(format: str, file: Path, is_ground_truth: bool = False) -> None:
     if format not in VALID_FORMATS:
@@ -19,8 +21,14 @@ def convert_to(format: str, file: Path, is_ground_truth: bool = False) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     print(f'Conversions to format {format} stored in {output_dir}')
 
-    score = music21.converter.parse(str(file))
+    try:
+        score = music21.converter.parse(str(file))
+    except Exception as e:
+        raise ConversionException(file, e) from e
 
     m21_format, extension = VALID_FORMATS[format]
     output_path = output_dir / f'{file.stem}{extension}'
-    score.write(m21_format, fp=str(output_path))
+    try:
+        score.write(m21_format, fp=str(output_path))
+    except Exception as e:
+        raise ConversionException(file, e) from e
