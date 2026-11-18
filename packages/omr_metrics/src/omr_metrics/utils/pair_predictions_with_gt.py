@@ -11,8 +11,8 @@ def pair_predictions_with_gt(
     assert predictions_dir.is_dir(), f'{predictions_dir} is not a directory'
     assert ground_truth_dir.is_dir(), f'{ground_truth_dir} is not a directory'
 
-    for pred_path in predictions_dir.iterdir():
-        if pred_path.is_file():
-            gt_path = ground_truth_dir / pred_path.name
-            if gt_path.is_file():
+    for gt_path in ground_truth_dir.iterdir():
+        if gt_path.is_file():
+            pred_path = predictions_dir / gt_path.name
+            if pred_path.is_file():
                 yield pred_path, gt_path
