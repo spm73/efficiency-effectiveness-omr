@@ -1,17 +1,47 @@
 from json import dump
 from pathlib import Path
+from typing import Any
 
 from omr_metrics.metrics import *
-from omr_metrics.utils import convert_to
+from omr_metrics.utils import convert_to, ConversionException
 from omr_metrics.valid_formats import VALID_FORMATS, VALID_TREE_FORMATS
 from omr_metrics.tokenizers import TokenizerFactory
 
 REPORT_METRICS = Path('report_metrics.json')
+CONVERSION_ERRORS_FILE = Path('conversion_errors.csv')
 
 
-def _convert_files(
-    evaluation_format: str, predicted_dir: Path, ground_truth_dir: Path
-) -> tuple[Path, Path]:
+def _convert_directory(report: dict[str, Any], is_ground_truth: bool = False) -> dict[str, Any]:
+    evaluation_format = report['evaluation_format']
+    dir_to_convert = report['ground_truth_dir'] if is_ground_truth else report['predicted_dir']
+    converted_dir_key = 'converted_ground_truth_dir' if is_ground_truth else 'converted_predicted_dir'
+    converted_dir_value = f'/tmp/omr_metrics_converted/{evaluation_format}/ground_truth' if is_ground_truth else f'/tmp/omr_metrics_converted/{evaluation_format}/inference'
+    total_key = 'total_ground_truth_files' if is_ground_truth else 'total_predicted_files'
+    errors_key = 'n_ground_truth_failed_conversions' if is_ground_truth else 'n_predicted_failed_conversions'
+    total = 0
+    errors = 0
+
+    errors_file = report['conversion_errors_file']
+    with open(errors_file, 'a') as file:
+        for p in dir_to_convert.iterdir():
+            if not p.is_file():
+                continue
+
+            try:
+                convert_to(evaluation_format, p, is_ground_truth=True)
+            except ConversionException as e:
+                errors += 1
+                file.write(f'{e.path},{e.cause}\n')
+            total += 1
+
+    report[total_key] = total
+    report[errors_key] = errors
+    report[converted_dir_key] = converted_dir_value
+    return report
+
+
+def _convert_directories(report: dict[str, Any]) -> dict[str, Any]:
+    evaluation_format = report['evaluation_format']
     if evaluation_format == 'musicxml':
         valid_exts = {'.musicxml', '.xml'}
     # elif evaluation_format == 'abc':
@@ -24,30 +54,32 @@ def _convert_files(
     def needs_conversion(directory: Path) -> bool:
         if not directory.exists():
             return False
-        for p in directory.iterdir():
-            if p.is_file() and p.suffix.lower() not in valid_exts:
-                return True
-        return False
+        return any(p.is_file() and p.suffix.lower() not in valid_exts for p in directory.iterdir())
 
-    if needs_conversion(ground_truth_dir) or needs_conversion(predicted_dir):
-        for p in ground_truth_dir.iterdir():
-            if p.is_file():
-                convert_to(evaluation_format, p, is_ground_truth=True)
-        for p in predicted_dir.iterdir():
-            if p.is_file():
-                convert_to(evaluation_format, p, is_ground_truth=False)
 
-        eval_ground_truth_dir = Path(
-            f'/tmp/omr_metrics_converted/{evaluation_format}/ground_truth'
-        )
-        eval_predicted_dir = Path(
-            f'/tmp/omr_metrics_converted/{evaluation_format}/inference'
-        )
-    else:
-        eval_ground_truth_dir = ground_truth_dir
-        eval_predicted_dir = predicted_dir
+    ground_truth_dir = report['ground_truth_dir']
+    predicted_dir = report['predicted_dir']
+    report['converted_ground_truth_dir'] = ground_truth_dir
+    report['converted_predicted_dir'] = predicted_dir
+    ground_truth_dir = Path(ground_truth_dir)
+    predicted_dir = Path(predicted_dir)
 
-    return eval_predicted_dir, eval_ground_truth_dir
+    gt_needs_conversion = needs_conversion(ground_truth_dir)
+    pred_need_conversion = needs_conversion(predicted_dir)
+
+    if gt_needs_conversion or pred_need_conversion:
+        file_path = report['output_dir'] / CONVERSION_ERRORS_FILE
+        report['conversion_errors_file'] = file_path
+        with open(file_path, 'w') as file:
+            file.write('path,cause\n')
+
+    if gt_needs_conversion:
+        report = _convert_directory(report, is_ground_truth=True)
+    
+    if pred_need_conversion:
+        report = _convert_directory(report)
+
+    return report
 
 
 def supported_metrics() -> dict[str, type[OMRMetric]]:
@@ -126,26 +158,23 @@ def omr_metrics(
             f"Format '{evaluation_format}' is not supported. Valid formats are {list(VALID_FORMATS.keys())}"
         )
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    eval_predicted_dir, eval_ground_truth_dir = _convert_files(
-        evaluation_format, predicted_dir, ground_truth_dir
-    )
-
     metric_instances = _parse_metrics(metrics, evaluation_format)
-
     if evaluation_format not in VALID_TREE_FORMATS and any(
         isinstance(metric, TEDnMetric) for metric in metric_instances
     ):
         raise RuntimeError(
             f'TEDn metric can only be computed if evaluation format is tree-based. Tree-based supported formats are {VALID_TREE_FORMATS}'
         )
+    
+    output_dir.mkdir(parents=True, exist_ok=True)
+    report = {
+        'evaluation_format': evaluation_format,
+        'predicted_dir': str(predicted_dir.absolute()),
+        'ground_truth_dir': str(ground_truth_dir.absolute()),
+        'output_dir': str(output_dir.absolute()),
+        'metrics': [],
+    }
+    
+    report = _convert_directories(report)
 
-    report_data = _create_report(
-        metric_instances,
-        eval_predicted_dir,
-        eval_ground_truth_dir,
-        output_dir,
-        evaluation_format,
-    )
-    _write_report(output_dir, report_data)
+    _write_report(output_dir, report)
