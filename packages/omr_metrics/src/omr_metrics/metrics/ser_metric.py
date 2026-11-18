@@ -34,9 +34,13 @@ class SERMetric(OMRMetric):
                 ):
                     acc_ed_dist += levenshtein(token_prediction, token_ground_truth)
                     acc_len += len(token_ground_truth)
-                ser = 100.0 * acc_ed_dist / acc_len
+                ser = acc_ed_dist / acc_len
                 ser_per_prediction.append(ser)
                 csv_file.write(f'{prediction},{ground_truth},{ser}\n')
 
-        mean_ser = sum(ser_per_prediction) / len(ser_per_prediction)
+        mean_ser = (
+            sum(ser_per_prediction) / len(ser_per_prediction)
+            if len(ser_per_prediction) > 0
+            else 0.0
+        )
         return (mean_ser, csv_path)
