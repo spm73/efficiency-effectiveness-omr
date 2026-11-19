@@ -11,6 +11,7 @@ resolution-markers = [
 members = [
     "efficiency-effectiveness-omr",
     "omr-metrics",
+    "omr-model-info",
 ]
 
 [[package]]
@@ -1555,6 +1556,19 @@ requires-dist = [
     { name = "python-levenshtein", specifier = ">=0.27.4" },
     { name = "zss", specifier = ">=1.2.0" },
 ]
+
+[[package]]
+name = "omr-model-info"
+version = "0.1.0"
+source = { editable = "packages/omr_model_info" }
+dependencies = [
+    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "numpy", specifier = ">=2.2.6" }]
 
 [[package]]
 name = "packaging"
