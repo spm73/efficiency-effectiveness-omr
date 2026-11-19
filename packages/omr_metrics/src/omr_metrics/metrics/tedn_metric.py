@@ -1,3 +1,4 @@
+import csv
 from pathlib import Path
 from typing import Literal
 
@@ -22,9 +23,16 @@ class TEDnMetric(OMRMetric):
         total_gold_cost = 0
         total_edit_cost = 0
 
-        with open(csv_path, 'w', encoding='utf-8') as csv_file:
-            csv_file.write(
-                'prediction path,ground truth path,edit cost,gold cost,normalized edit cost\n'
+        with open(csv_path, 'w', encoding='utf-8', newline='') as csv_file:
+            writer = csv.writer(csv_file)
+            writer.writerow(
+                [
+                    'prediction path',
+                    'ground truth path',
+                    'edit cost',
+                    'gold cost',
+                    'normalized edit cost',
+                ]
             )
 
             for pred_path, gt_path in pair_predictions_with_gt(
@@ -38,8 +46,14 @@ class TEDnMetric(OMRMetric):
                 total_gold_cost += result.gold_cost
                 total_edit_cost += result.edit_cost
 
-                csv_file.write(
-                    f'{pred_path},{gt_path},{result.edit_cost},{result.gold_cost},{result.normalized_edit_cost}\n'
+                writer.writerow(
+                    [
+                        str(pred_path),
+                        str(gt_path),
+                        result.edit_cost,
+                        result.gold_cost,
+                        result.normalized_edit_cost,
+                    ]
                 )
 
         mean_tedn = total_edit_cost / total_gold_cost if total_gold_cost > 0 else 0.0

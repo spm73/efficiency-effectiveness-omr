@@ -1,3 +1,4 @@
+import csv
 from pathlib import Path
 
 from Levenshtein import distance as levenshtein
@@ -20,8 +21,9 @@ class SERMetric(OMRMetric):
         ser_per_prediction = []
         csv_path = output_dir / SERMetric.OUTPUT_FILE
 
-        with open(csv_path, 'w') as csv_file:
-            csv_file.write('prediction path,ground truth path,ser\n')
+        with open(csv_path, 'w', encoding='utf-8', newline='') as csv_file:
+            writer = csv.writer(csv_file)
+            writer.writerow(['prediction path', 'ground truth path', 'ser'])
             for prediction, ground_truth in pair_predictions_with_gt(
                 predicted_dir, ground_truth_dir
             ):
@@ -34,9 +36,13 @@ class SERMetric(OMRMetric):
                 ):
                     acc_ed_dist += levenshtein(token_prediction, token_ground_truth)
                     acc_len += len(token_ground_truth)
-                ser = acc_ed_dist / acc_len
+                ser = (
+                    acc_ed_dist / acc_len
+                    if acc_len > 0
+                    else (1.0 if acc_ed_dist > 0 else 0.0)
+                )
                 ser_per_prediction.append(ser)
-                csv_file.write(f'{prediction},{ground_truth},{ser}\n')
+                writer.writerow([str(prediction), str(ground_truth), ser])
 
         mean_ser = (
             sum(ser_per_prediction) / len(ser_per_prediction)
