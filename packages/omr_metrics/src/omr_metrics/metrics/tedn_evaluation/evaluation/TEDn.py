@@ -1,5 +1,6 @@
-# Adapted from https://github.com/ufal/olimpic-icdar24 under the MIT License
+# Adapted from https://github.com/ufal/olimpic-icdar24 and https://github.com/guang-yng/legato
 # Copyright (c) 2024 Jiří Mayer
+# Copyright (c) 2025 Guang Yang
 # SPDX-License-Identifier: MIT
 import xml.etree.ElementTree as ET
 import zss
