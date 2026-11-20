@@ -1,7 +1,7 @@
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-import warnings
 
 import numpy as np
 
@@ -87,7 +87,7 @@ def compute_flops(
     """
     flops_fn = _FLOPS_FUNCTIONS.get(framework)
     if flops_fn is None:
-        warnings.warn(f'FLOPs are not implemented for {framework}; reporting None.')
+        warnings.warn(f'FLOPs are not implemented for {framework}; reporting None.', stacklevel=2)
         return {'flops': None, 'macs': None}
 
     inputs = preprocess(image_path) if preprocess else image_path
