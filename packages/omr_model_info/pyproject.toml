@@ -1,0 +1,19 @@
+[project]
+name = "omr-model-info"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "spm73", email = "sergiopascual05@gmail.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=2.2.6",
+]
+
+[project.scripts]
+omr-model-info = "omr_model_info.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.13.4,<0.14.0"]
+build-backend = "uv_build"
