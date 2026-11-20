@@ -9,5 +9,6 @@ wheels/
 # Virtual environments
 .venv
 
-.ruff_cache
-.vscode
+.ruff_cache/
+.vscode/
+.pytest_cache/
