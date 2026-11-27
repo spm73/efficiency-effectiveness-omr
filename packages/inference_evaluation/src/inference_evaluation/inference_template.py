@@ -11,6 +11,8 @@ IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg'}
 CUMULATIVE_KEYS = {'cpu_usage_usec', 'cpu_n_throtteled', 'cpu_throttled_usec'}
 CONSTANT_KEYS = {'memory_limit_bytes'}
 
+REPORT_NAME = Path('inference_report.json')
+
 
 class InferenceTemplate(ABC):
     def __init__(
@@ -192,7 +194,7 @@ class InferenceTemplate(ABC):
             'monitor_errors': monitor.get_errors(),
         }
 
-        (self.output_dir / 'inference_report.json').write_text(
+        (self.output_dir / REPORT_NAME).write_text(
             json.dumps(report, indent=4)
         )
         self._write_jsonl(self.output_dir / 'latencies.jsonl', records)

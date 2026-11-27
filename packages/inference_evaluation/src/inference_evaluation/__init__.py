@@ -1,2 +1,2 @@
-def main() -> None:
-    print('Hello from inference-evaluation!')
+from .inference_template import InferenceTemplate
+from .resource_monitor import ResourceMonitor
