@@ -4,7 +4,8 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 import numpy as np
-from resource_monitor import ResourceMonitor
+
+from .resource_monitor import ResourceMonitor
 
 IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg'}
 
@@ -25,7 +26,9 @@ class InferenceTemplate(ABC):
     ) -> None:
         self.images_dir = images_dir
         self.output_dir = output_dir
-        self.output_suffix = output_suffix
+        self.output_suffix = (
+            output_suffix if output_suffix.startswith('.') else '.' + output_suffix
+        )
         self.warmup = warmup
         self.monitor_kwargs = monitor_kwargs or {}
 
@@ -33,15 +36,15 @@ class InferenceTemplate(ABC):
     def infer_image(self, image) -> str:
         """
         Run inference on a single image.
-
+ 
         The method performs the following steps:
             1. Preprocessing of the image.
             2. Model inference.
             3. Postprocessing of the results.
-
+ 
         Args:
-            image: and .
-
+            image: The path to the image file to process.
+ 
         Returns:
             The model's prediction as a string, ready to be stored for future tasks.
         """
@@ -194,9 +197,7 @@ class InferenceTemplate(ABC):
             'monitor_errors': monitor.get_errors(),
         }
 
-        (self.output_dir / REPORT_NAME).write_text(
-            json.dumps(report, indent=4)
-        )
+        (self.output_dir / REPORT_NAME).write_text(json.dumps(report, indent=4))
         self._write_jsonl(self.output_dir / 'latencies.jsonl', records)
         self._write_jsonl(self.output_dir / 'resources.jsonl', resource_rows)
 
