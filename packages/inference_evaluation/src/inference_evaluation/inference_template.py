@@ -165,9 +165,13 @@ class InferenceTemplate(ABC):
                 record.update(ok=True, t_wall=t_wall, latency_s=latency)
                 records.append(record)
 
-                (self.output_dir / f'{image.stem}{self.output_suffix}').write_text(
-                    prediction
-                )
+                try:
+                    (self.output_dir / f'{image.stem}{self.output_suffix}').write_text(
+                        prediction,
+                        encoding='utf-8'
+                    )
+                except OSError as error:
+                    record.update(ok=False, error=f'write failed: {error!r}')
         finally:
             wall_total = time.perf_counter() - t_start
             monitor.stop()
