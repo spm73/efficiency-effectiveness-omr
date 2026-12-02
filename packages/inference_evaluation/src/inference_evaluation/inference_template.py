@@ -19,6 +19,7 @@ class InferenceTemplate(ABC):
     def __init__(
         self,
         images_dir: Path,
+        predictions_dir: Path,
         output_dir: Path,
         output_suffix: str,
         warmup: int = 3,
@@ -26,6 +27,7 @@ class InferenceTemplate(ABC):
     ) -> None:
         self.images_dir = images_dir
         self.output_dir = output_dir
+        self.predictions_dir = predictions_dir
         self.output_suffix = (
             output_suffix if output_suffix.startswith('.') else '.' + output_suffix
         )
@@ -143,6 +145,7 @@ class InferenceTemplate(ABC):
             raise ValueError(f'No images found in {self.images_dir}')
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.predictions_dir.mkdir(parents=True, exist_ok=True)
 
         for image in images[: self.warmup]:
             self._timed_infer(image)
@@ -166,7 +169,7 @@ class InferenceTemplate(ABC):
                 records.append(record)
 
                 try:
-                    (self.output_dir / f'{image.stem}{self.output_suffix}').write_text(
+                    (self.predictions_dir / f'{image.stem}{self.output_suffix}').write_text(
                         prediction,
                         encoding='utf-8'
                     )
