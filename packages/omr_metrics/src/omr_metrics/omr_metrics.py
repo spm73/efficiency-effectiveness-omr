@@ -9,7 +9,7 @@ from omr_metrics.tokenizers import TokenizerFactory
 from omr_metrics.utils import ConversionException, convert_to, pair_predictions_with_gt
 from omr_metrics.valid_formats import VALID_FORMATS, VALID_TREE_FORMATS
 
-REPORT_METRICS = Path('report_metrics.json')
+REPORT_NAME = Path('report_metrics.json')
 CONVERSION_ERRORS_FILE = Path('conversion_errors.csv')
 
 
@@ -169,7 +169,7 @@ def _compute_metrics(
 
 def _write_report(report: dict[str, Any]) -> None:
     output_dir = Path(report['output_dir'])
-    report_file = output_dir / REPORT_METRICS
+    report_file = output_dir / REPORT_NAME
     with open(report_file, 'w', encoding='utf-8') as f:
         dump(report, f, indent=4)
 
