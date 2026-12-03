@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMR Pipeline Report Viewer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #eeede7;
+      --border: #111111;
+      --border-soft: #d6d3c8;
+      --text: #111111;
+      --muted: #555555;
+      --accent: #111111;
+      --radius: 2px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .example-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      background: var(--text);
+      color: var(--surface);
+      border-radius: var(--radius);
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* Meta bar */
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .meta-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+
+    .meta-chip span {
+      color: var(--muted);
+      margin-right: 6px;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 0;
+      padding: 10px 20px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--surface-alt);
+    }
+
+    .tab-btn.active {
+      background: var(--text);
+      color: var(--surface);
+      border-color: var(--border);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Layout helpers */
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .card h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: var(--radius);
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+
+    .chart-box.tall {
+      height: 340px;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: var(--text);
+      background: var(--surface-alt);
+      border-left: 3px solid var(--border);
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 26px 0 12px;
+      color: var(--text);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>OMR Pipeline Report Viewer</h1>
+  <span id="example-badge" class="example-tag hidden">Example Data</span>
+</header>
+
+<main>
+  <div id="meta-bar" class="meta-bar"></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="summary">Summary</button>
+    <button class="tab-btn" data-tab="model_info">Model Info</button>
+    <button class="tab-btn" data-tab="inference">Inference Evaluation</button>
+    <button class="tab-btn" data-tab="metrics">Metrics</button>
+  </nav>
+
+  <section id="tab-summary" class="tab-panel active"></section>
+  <section id="tab-model_info" class="tab-panel"></section>
+  <section id="tab-inference" class="tab-panel"></section>
+  <section id="tab-metrics" class="tab-panel"></section>
+</main>
+
+<script>
+  // Python can replace `/*__VIEWER_PAYLOAD__*/ null` with:
+  // json.dumps({"report": report_dict, "resources": resource_rows})
+  window.__VIEWER_PAYLOAD__ = /*__VIEWER_PAYLOAD__*/ null;
+
+  const charts = [];
+
+  function destroyCharts() {
+    while (charts.length) charts.pop().destroy();
+  }
+
+  function fmtNum(v, decimals = 3) {
+    if (v === null || v === undefined || Number.isNaN(v)) return '—';
+    if (typeof v !== 'number') return String(v);
+    if (Number.isInteger(v)) return v.toLocaleString('en-US');
+    return v.toLocaleString('en-US', { maximumFractionDigits: decimals });
+  }
+
+  function fmtCompact(v) {
+    if (v === null || v === undefined) return '—';
+    const abs = Math.abs(v);
+    if (abs >= 1e12) return (v / 1e12).toFixed(2) + ' T';
+    if (abs >= 1e9)  return (v / 1e9).toFixed(2) + ' G';
+    if (abs >= 1e6)  return (v / 1e6).toFixed(2) + ' M';
+    if (abs >= 1e3)  return (v / 1e3).toFixed(2) + ' K';
+    return fmtNum(v, 2);
+  }
+
+  function fmtBytes(bytes) {
+    if (bytes === null || bytes === undefined) return '—';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let i = 0, val = bytes;
+    while (Math.abs(val) >= 1024 && i < units.length - 1) {
+      val /= 1024;
+      i++;
+    }
+    return `${val.toFixed(2)} ${units[i]}`;
+  }
+
+  function fmtPct(v) {
+    if (v === null || v === undefined) return '—';
+    return (v * 100).toFixed(2) + '%';
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function createChart(canvasId, config) {
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) return;
+    const chart = new Chart(ctx, config);
+    charts.push(chart);
+    return chart;
+  }
+
+  Chart.defaults.color = '#111111';
+  Chart.defaults.borderColor = '#d6d3c8';
+  Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+  /* ---------- RESOURCE TIME-SERIES EXTRACTION ---------- */
+  function findKey(rows, candidates, regex) {
+    if (!rows.length) return null;
+    const keys = Object.keys(rows[0]);
+    for (const c of candidates) {
+      if (keys.includes(c)) return c;
+    }
+    if (regex) {
+      const match = keys.find(k => regex.test(k));
+      if (match) return match;
+    }
+    return null;
+  }
+
+  function buildTimeLabels(rows) {
+    if (!rows.length) return [];
+    const t0 = rows[0].timestamp;
+    if (typeof t0 === 'number') {
+      return rows.map(r => (r.timestamp - t0).toFixed(1) + 's');
+    }
+    return rows.map((_, i) => String(i));
+  }
+
+  function extractSeries(rows, spec) {
+    if (!rows || !rows.length) return null;
+
+    // Special case: CPU % derived from cumulative cpu_usage_usec
+    if (spec.id === 'cpu') {
+      const pctKey = findKey(rows, ['cpu_pct', 'cpu_percent', 'cpu_util_pct'], /cpu.*(pct|percent|util)/i);
+      if (pctKey) {
+        return {
+          key: pctKey,
+          unit: '%',
+          values: rows.map(r => r[pctKey] ?? null),
+        };
+      }
+      if ('cpu_usage_usec' in rows[0] && 'timestamp' in rows[0]) {
+        const vals = [0];
+        for (let i = 1; i < rows.length; i++) {
+          const dt = rows[i].timestamp - rows[i - 1].timestamp;
+          const du = rows[i].cpu_usage_usec - rows[i - 1].cpu_usage_usec;
+          vals.push(dt > 0 ? +((du / (dt * 1e6)) * 100).toFixed(2) : null);
+        }
+        return { key: 'cpu_usage_usec (derived)', unit: '%', values: vals };
+      }
+      return null;
+    }
+
+    const key = findKey(rows, spec.candidates, spec.regex);
+    if (!key) return null;
+
+    const isBytes = /bytes/i.test(key);
+    const scale = isBytes ? 1 / (1024 ** 2) : 1;
+    const unit = isBytes ? 'MB' : spec.defaultUnit;
+
+    return {
+      key,
+      unit,
+      values: rows.map(r => r[key] != null ? +(r[key] * scale).toFixed(2) : null),
+    };
+  }
+
+  /* ---------- RENDER META BAR ---------- */
+  function renderMeta(report) {
+    const bar = document.getElementById('meta-bar');
+    const chips = [];
+
+    if (report.generated_at) {
+      const d = new Date(report.generated_at);
+      chips.push(`<div class="meta-chip"><span>Generated</span>${escapeHtml(isNaN(d) ? report.generated_at : d.toLocaleString('en-US'))}</div>`);
+    }
+
+    const meta = report.metadata || {};
+    for (const [k, v] of Object.entries(meta)) {
+      chips.push(`<div class="meta-chip"><span>${escapeHtml(k)}</span>${escapeHtml(v)}</div>`);
+    }
+
+    bar.innerHTML = chips.join('');
+  }
+
+  /* ---------- TAB 1: SUMMARY ---------- */
+  function renderSummary(report) {
+    const el = document.getElementById('tab-summary');
+    const s = report.summary || {};
+    let html = '<div class="grid grid-3">';
+
+    // Model Info
+    html += '<div class="card"><h3>Model Info <span class="badge">' + (s.model_info ? escapeHtml(s.model_info.framework || 'OK') : 'N/A') + '</span></h3>';
+    if (s.model_info) {
+      html += `
+        <table>
+          <tr><td>Total parameters</td><td class="mono">${fmtCompact(s.model_info.total_params)}</td></tr>
+          <tr><td>Model size</td><td class="mono">${s.model_info.size_mb != null ? s.model_info.size_mb + ' MB' : '—'}</td></tr>
+          <tr><td>FLOPs</td><td class="mono">${fmtCompact(s.model_info.flops)}</td></tr>
+          <tr><td>MACs</td><td class="mono">${fmtCompact(s.model_info.macs)}</td></tr>
+        </table>`;
+    } else {
+      html += '<p style="color:var(--muted)">Stage not executed.</p>';
+    }
+    html += '</div>';
+
+    // Inference
+    html += '<div class="card"><h3>Inference <span class="badge">' + (s.inference ? 'OK' : 'N/A') + '</span></h3>';
+    if (s.inference) {
+      html += `
+        <table>
+          <tr><td>Images</td><td class="mono">${fmtNum(s.inference.n_images, 0)}</td></tr>
+          <tr><td>Success rate</td><td class="mono">${fmtPct(s.inference.success_rate)}</td></tr>
+          <tr><td>Mean latency</td><td class="mono">${fmtNum(s.inference.latency_mean_s, 4)} s</td></tr>
+          <tr><td>Latency p50 / p95</td><td class="mono">${fmtNum(s.inference.latency_p50_s, 4)} / ${fmtNum(s.inference.latency_p95_s, 4)} s</td></tr>
+          <tr><td>Throughput</td><td class="mono">${fmtNum(s.inference.throughput_samples_per_s, 2)} img/s</td></tr>
+        </table>`;
+    } else {
+      html += '<p style="color:var(--muted)">Stage not executed.</p>';
+    }
+    html += '</div>';
+
+    // Metrics
+    html += '<div class="card"><h3>Metrics <span class="badge">' + (s.metrics ? escapeHtml(s.metrics.evaluation_format || 'OK') : 'N/A') + '</span></h3>';
+    if (s.metrics) {
+      const scoreRows = Object.entries(s.metrics.scores || {}).map(([name, sc]) =>
+        `<tr><td>${escapeHtml(name)}</td><td class="mono">${fmtNum(sc.mean, 4)} <span style="color:var(--muted)">(global: ${fmtNum(sc.mean_global, 4)})</span></td></tr>`
+      ).join('');
+      html += `
+        <table>
+          <tr><td>Ground truth</td><td class="mono">${fmtNum(s.metrics.total_ground_truth_files, 0)}</td></tr>
+          <tr><td>Failed conversions</td><td class="mono">${fmtNum(s.metrics.n_predicted_failed_conversions, 0)}</td></tr>
+          ${scoreRows}
+        </table>`;
+    } else {
+      html += '<p style="color:var(--muted)">Stage not executed.</p>';
+    }
+    html += '</div></div>';
+
+    // Artifacts
+    const artEntries = Object.entries(report.artifacts || {});
+    if (artEntries.length) {
+      html += '<h3 class="section-title">Associated Artifacts</h3><div class="card"><table><thead><tr><th>Type</th><th>Path</th></tr></thead><tbody>';
+      for (const [k, v] of artEntries) {
+        html += `<tr><td>${escapeHtml(k)}</td><td class="mono">${escapeHtml(v)}</td></tr>`;
+      }
+      html += '</tbody></table></div>';
+    }
+
+    el.innerHTML = html;
+  }
+
+  /* ---------- TAB 2: MODEL INFO ---------- */
+  function renderModelInfo(report) {
+    const el = document.getElementById('tab-model_info');
+    const info = report.model_info;
+    if (!info) {
+      el.innerHTML = '<div class="empty-state">No <strong>model_info</strong> data available in this report.</div>';
+      return;
+    }
+
+    const formatCell = (k, v) => {
+      if (v === null || v === undefined) return '—';
+      if (typeof v === 'object') return escapeHtml(JSON.stringify(v));
+      if (k.includes('bytes')) return `${fmtBytes(v)} (${fmtNum(v, 0)} B)`;
+      if (k.includes('params') || k === 'flops' || k === 'macs') return `${fmtCompact(v)} (${fmtNum(v, 0)})`;
+      if (k === 'size_mb') return `${fmtNum(v, 3)} MB`;
+      return escapeHtml(String(v));
+    };
+
+    const rows = Object.entries(info).map(([k, v]) => `
+      <tr>
+        <td class="mono">${escapeHtml(k)}</td>
+        <td class="mono">${formatCell(k, v)}</td>
+      </tr>
+    `).join('');
+
+    el.innerHTML = `
+      <div class="card">
+        <h3>Model Specifications</h3>
+        <table>
+          <thead><tr><th>Property</th><th>Value</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  /* ---------- TAB 3: INFERENCE ---------- */
+  function renderInference(report, resourceRows) {
+    const el = document.getElementById('tab-inference');
+    const inf = report.inference;
+    if (!inf) {
+      el.innerHTML = '<div class="empty-state">No <strong>inference</strong> data available in this report.</div>';
+      return;
+    }
+
+    const kpis = [
+      { label: 'Images', val: fmtNum(inf.n_images, 0), sub: `OK: ${fmtNum(inf.n_ok, 0)} · Failed: ${fmtNum(inf.n_failed, 0)}` },
+      { label: 'Throughput (inference)', val: `${fmtNum(inf.throughput_samples_per_s, 2)} img/s`, sub: `Wall: ${fmtNum(inf.throughput_wall_samples_per_s, 2)} img/s` },
+      { label: 'Total wall time', val: `${fmtNum(inf.wall_total_s, 2)} s`, sub: `Pure inference: ${fmtNum(inf.inference_time_s, 2)} s` },
+      { label: 'Warmup / Samples', val: `${fmtNum(inf.warmup, 0)} / ${fmtNum(inf.n_resource_samples, 0)}`, sub: 'Warmup / Resource samples' },
+    ];
+
+    let html = '<div class="grid grid-4">';
+    for (const k of kpis) {
+      html += `<div class="card"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`;
+    }
+    html += '</div>';
+
+    // Latency chart
+    html += '<h3 class="section-title">Latency Distribution</h3>';
+    if (inf.latency_s) {
+      html += `
+        <div class="card">
+          <h3>Latency percentiles (seconds) <span class="badge">std: ${fmtNum(inf.latency_s.std, 4)} s</span></h3>
+          <div class="chart-box"><canvas id="chart-latency"></canvas></div>
+        </div>`;
+    } else {
+      html += '<div class="empty-state">No latency statistics available.</div>';
+    }
+
+    // Time-series resource charts: CPU, RAM, GPU, VRAM
+    const resourceSpecs = [
+      {
+        id: 'cpu',
+        title: 'CPU Usage Over Time',
+        candidates: ['cpu_pct', 'cpu_percent', 'cpu_util_pct'],
+        regex: /cpu.*(pct|percent|util)/i,
+        defaultUnit: '%',
+      },
+      {
+        id: 'ram',
+        title: 'RAM Usage Over Time',
+        candidates: ['memory_current_bytes', 'ram_used_bytes', 'memory_used_bytes', 'rss_bytes', 'ram_mb'],
+        regex: /(ram|memory|rss).*(used|current|bytes|mb)/i,
+        defaultUnit: 'MB',
+      },
+      {
+        id: 'gpu',
+        title: 'GPU Usage Over Time',
+        candidates: ['gpu_util_pct', 'gpu_util', 'gpu_usage_pct', 'gpu0_util_pct'],
+        regex: /gpu.*(util|usage|pct)/i,
+        defaultUnit: '%',
+      },
+      {
+        id: 'vram',
+        title: 'VRAM Usage Over Time',
+        candidates: ['gpu_vram_used_bytes', 'vram_used_bytes', 'gpu_mem_used_bytes', 'vram_used_mb'],
+        regex: /vram.*used|gpu.*mem.*used/i,
+        defaultUnit: 'MB',
+      },
+    ];
+
+    const extracted = resourceSpecs.map(spec => ({
+      spec,
+      series: extractSeries(resourceRows, spec),
+    }));
+
+    html += '<h3 class="section-title">Resource Usage Over Time</h3>';
+    if (resourceRows && resourceRows.length) {
+      html += '<div class="grid">';
+      for (const { spec, series } of extracted) {
+        html += `<div class="card"><h3>${spec.title} <span class="badge">${series ? escapeHtml(series.unit) : 'N/A'}</span></h3>`;
+        if (series) {
+          html += `<div class="chart-box tall"><canvas id="chart-ts-${spec.id}"></canvas></div>`;
+        } else {
+          html += `<div class="empty-state">No matching series found in <span class="mono">resources.jsonl</span>.</div>`;
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+    } else {
+      html += '<div class="empty-state">No time-series data (<span class="mono">resources.jsonl</span>) was provided to the viewer.</div>';
+    }
+
+    // Monitor details
+    const resources = inf.resources || {};
+    const deltaResources = Object.entries(resources).filter(([, v]) => typeof v !== 'object');
+    if (deltaResources.length || inf.monitor) {
+      html += '<h3 class="section-title">Monitor Details &amp; Cumulative Counters</h3><div class="card"><table><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody>';
+      for (const [k, v] of deltaResources) {
+        html += `<tr><td class="mono">${escapeHtml(k)}</td><td class="mono">${fmtNum(v, 2)}</td></tr>`;
+      }
+      if (inf.monitor) {
+        for (const [k, v] of Object.entries(inf.monitor)) {
+          html += `<tr><td class="mono">monitor.${escapeHtml(k)}</td><td class="mono">${escapeHtml(typeof v === 'object' ? JSON.stringify(v) : String(v))}</td></tr>`;
+        }
+      }
+      html += '</tbody></table></div>';
+    }
+
+    el.innerHTML = html;
+
+    // Render Latency Chart
+    if (inf.latency_s) {
+      const lat = inf.latency_s;
+      const labels = ['min', 'p50', 'mean', 'p90', 'p95', 'p99', 'max'];
+      createChart('chart-latency', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Latency (s)',
+            data: labels.map(l => lat[l]),
+            backgroundColor: labels.map(l => l === 'mean' ? '#111111' : '#555555'),
+            borderRadius: 0,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: 'Seconds' } } }
+        }
+      });
+    }
+
+    // Render Time-Series Line Charts
+    if (resourceRows && resourceRows.length) {
+      const timeLabels = buildTimeLabels(resourceRows);
+      for (const { spec, series } of extracted) {
+        if (!series) continue;
+        createChart(`chart-ts-${spec.id}`, {
+          type: 'line',
+          data: {
+            labels: timeLabels,
+            datasets: [{
+              label: `${series.key} (${series.unit})`,
+              data: series.values,
+              borderColor: '#111111',
+              backgroundColor: 'rgba(17, 17, 17, 0.08)',
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              fill: true,
+              tension: 0.15,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { title: { display: true, text: 'Elapsed time' }, ticks: { maxTicksLimit: 8 } },
+              y: { beginAtZero: true, title: { display: true, text: series.unit } }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  /* ---------- TAB 4: METRICS ---------- */
+  function renderMetrics(report) {
+    const el = document.getElementById('tab-metrics');
+    const met = report.metrics;
+    if (!met) {
+      el.innerHTML = '<div class="empty-state">No <strong>metrics</strong> data available in this report.</div>';
+      return;
+    }
+
+    const list = met.metrics || [];
+    let html = '';
+
+    if (met.note) {
+      html += `<div class="note">${escapeHtml(met.note)}</div>`;
+    }
+
+    html += '<div class="grid grid-4">';
+    html += `<div class="card"><div class="kpi-label">Format</div><div class="kpi-value">${escapeHtml(met.evaluation_format || '—')}</div></div>`;
+    html += `<div class="card"><div class="kpi-label">Ground Truth</div><div class="kpi-value">${fmtNum(met.total_ground_truth_files, 0)}</div></div>`;
+    html += `<div class="card"><div class="kpi-label">Predictions</div><div class="kpi-value">${fmtNum(met.total_predicted_files, 0)}</div></div>`;
+    html += `<div class="card"><div class="kpi-label">Failed Conversions</div><div class="kpi-value">${fmtNum(met.n_predicted_failed_conversions, 0)}</div><div class="kpi-sub">GT: ${fmtNum(met.n_ground_truth_failed_conversions, 0)}</div></div>`;
+    html += '</div>';
+
+    if (list.length) {
+      html += `
+        <h3 class="section-title">Metrics Overview (0 – 1 scale, lower is better)</h3>
+        <div class="card">
+          <h3>Mean vs. Mean Global across all metrics</h3>
+          <div class="chart-box tall"><canvas id="chart-metrics-all"></canvas></div>
+        </div>
+        <h3 class="section-title">Details</h3>
+        <div class="card">
+          <table>
+            <thead><tr><th>Metric</th><th>Mean</th><th>Mean Global</th><th>Evaluated Files</th><th>CSV</th></tr></thead>
+            <tbody>
+              ${list.map(m => `
+                <tr>
+                  <td class="mono"><strong>${escapeHtml(m.metric)}</strong></td>
+                  <td class="mono">${fmtNum(m.mean, 4)}</td>
+                  <td class="mono">${fmtNum(m.mean_global, 4)}</td>
+                  <td class="mono">${fmtNum(m.evaluated_files, 0)}</td>
+                  <td class="mono">${escapeHtml(m.spreadsheet_path || '—')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    } else {
+      html += '<div class="empty-state" style="margin-top:16px">No metrics were computed.</div>';
+    }
+
+    el.innerHTML = html;
+
+    if (list.length) {
+      createChart('chart-metrics-all', {
+        type: 'bar',
+        data: {
+          labels: list.map(m => m.metric),
+          datasets: [
+            {
+              label: 'mean',
+              data: list.map(m => m.mean),
+              backgroundColor: '#111111',
+              borderRadius: 0,
+            },
+            {
+              label: 'mean_global',
+              data: list.map(m => m.mean_global),
+              backgroundColor: '#888888',
+              borderRadius: 0,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 1, title: { display: true, text: 'Error ratio [0, 1]' } }
+          }
+        }
+      });
+    }
+  }
+
+  /* ---------- EXAMPLE PAYLOAD ---------- */
+  function buildExamplePayload() {
+    const t0 = 1730000000;
+    const resources = Array.from({ length: 40 }, (_, i) => ({
+      timestamp: t0 + i * 0.5,
+      cpu_pct: +(38 + Math.sin(i / 4) * 14 + (i % 3) * 2).toFixed(1),
+      memory_current_bytes: Math.round((3.2 + Math.sin(i / 6) * 0.25) * 1024 ** 3),
+      gpu_util_pct: +(72 + Math.cos(i / 3) * 18).toFixed(1),
+      gpu_vram_used_bytes: Math.round((2.3 + Math.min(i * 0.02, 0.45) + Math.sin(i / 5) * 0.08) * 1024 ** 3),
+    }));
+
+    return {
+      report: {
+        generated_at: new Date().toISOString(),
+        metadata: { model: 'SMT-v2', dataset: 'GrandStaff', hardware: 'RTX 4090' },
+        summary: {
+          model_info: { framework: 'pytorch', total_params: 28450112, size_mb: 108.53, flops: 42800000000, macs: 21400000000 },
+          inference: { n_images: 200, success_rate: 0.99, latency_mean_s: 0.42, latency_p50_s: 0.39, latency_p95_s: 0.68, throughput_samples_per_s: 2.38 },
+          metrics: {
+            evaluation_format: 'musicxml',
+            total_ground_truth_files: 200,
+            n_predicted_failed_conversions: 2,
+            scores: {
+              SER: { mean: 0.084, mean_global: 0.093 },
+              TEDn: { mean: 0.112, mean_global: 0.121 },
+              OMR_NED: { mean: 0.065, mean_global: 0.074 }
+            }
+          }
+        },
+        model_info: {
+          framework: 'pytorch',
+          total_params: 28450112,
+          trainable_params: 28450112,
+          non_trainable_params: 0,
+          size_bytes: 113801830,
+          size_mb: 108.53,
+          flops: 42800000000,
+          macs: 21400000000
+        },
+        inference: {
+          n_images: 200, n_ok: 198, n_failed: 2, warmup: 3,
+          latency_s: { mean: 0.42, std: 0.11, min: 0.21, p50: 0.39, p90: 0.58, p95: 0.68, p99: 0.85, max: 0.94 },
+          inference_time_s: 83.16, throughput_samples_per_s: 2.38, wall_total_s: 85.4, throughput_wall_samples_per_s: 2.32,
+          n_resource_samples: 40,
+          resources: { cpu_usage_usec_delta: 48200000 },
+          monitor: { interval_s: 0.5, gpu_name: 'NVIDIA RTX 4090' }
+        },
+        metrics: {
+          evaluation_format: 'musicxml',
+          total_ground_truth_files: 200,
+          total_predicted_files: 198,
+          n_ground_truth_failed_conversions: 0,
+          n_predicted_failed_conversions: 2,
+          note: 'All metrics are reported on a [0, 1] ratio scale (not percentages). mean_global is a macro-average penalizing failed or missing predictions with 1.0.',
+          metrics: [
+            { metric: 'SER', mean: 0.084, mean_global: 0.093, evaluated_files: 196, spreadsheet_path: 'ser.csv' },
+            { metric: 'TEDn', mean: 0.112, mean_global: 0.121, evaluated_files: 196, spreadsheet_path: 'tedn.csv' },
+            { metric: 'OMR_NED', mean: 0.065, mean_global: 0.074, evaluated_files: 196, spreadsheet_path: 'omr_ned.csv' }
+          ]
+        },
+        artifacts: {
+          latencies: 'latencies.jsonl',
+          resources: 'resources.jsonl',
+          metric_SER_spreadsheet: 'ser.csv',
+          metric_TEDn_spreadsheet: 'tedn.csv',
+          metric_OMR_NED_spreadsheet: 'omr_ned.csv'
+        }
+      },
+      resources
+    };
+  }
+
+/* ---------- INIT ---------- */
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  const isExample = !window.__VIEWER_PAYLOAD__;
+  const payload = window.__VIEWER_PAYLOAD__ || buildExamplePayload();
+  if (isExample) {
+    document.getElementById('example-badge').classList.remove('hidden');
+  }
+
+  const report = payload.report;
+  const stageRenderers = {
+    model_info: () => renderModelInfo(report),
+    inference: () => renderInference(report, payload.resources || []),
+    metrics: () => renderMetrics(report),
+  };
+
+  destroyCharts();
+  renderMeta(report);
+  renderSummary(report);
+
+  for (const [stage, render] of Object.entries(stageRenderers)) {
+    const btn = document.querySelector(`.tab-btn[data-tab="${stage}"]`);
+    const panel = document.getElementById(`tab-${stage}`);
+    if (report[stage]) {
+      render();
+    } else {
+      btn?.classList.add('hidden');
+      panel?.classList.add('hidden');
+    }
+  }
+</script>
+</body>
+</html>
