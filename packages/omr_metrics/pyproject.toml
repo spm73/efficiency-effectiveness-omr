@@ -8,6 +8,8 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
+    "music21<=9.9.2; python_version < '3.11'",
+    "music21>9.9.2; python_version >= '3.11'",
     "musicdiff>=5.2",
     "python-levenshtein>=0.27.4",
     "zss>=1.2.0",

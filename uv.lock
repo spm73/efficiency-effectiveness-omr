@@ -1626,6 +1626,8 @@ name = "omr-metrics"
 version = "0.1.0"
 source = { editable = "packages/omr_metrics" }
 dependencies = [
+    { name = "music21", version = "9.9.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "music21", version = "10.5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "musicdiff", version = "5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "musicdiff", version = "6.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "python-levenshtein", version = "0.27.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -1640,6 +1642,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "music21", marker = "python_full_version < '3.11'", specifier = "<=9.9.2" },
+    { name = "music21", marker = "python_full_version >= '3.11'", specifier = ">9.9.2" },
     { name = "musicdiff", specifier = ">=5.2" },
     { name = "python-levenshtein", specifier = ">=0.27.4" },
     { name = "zss", specifier = ">=1.2.0" },
