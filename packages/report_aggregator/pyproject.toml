@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = [
     "inference-evaluation",
     "omr-metrics",
-    "omr-model-info",
+    "model-info",
 ]
 
 [project.scripts]
@@ -23,4 +23,4 @@ build-backend = "uv_build"
 [tool.uv.sources]
 omr-metrics = { workspace = true }
 inference-evaluation = { workspace = true }
-omr-model-info = { workspace = true }
+model-info = { workspace = true }

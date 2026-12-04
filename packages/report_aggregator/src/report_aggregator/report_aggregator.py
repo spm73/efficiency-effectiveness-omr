@@ -5,7 +5,7 @@ from typing import Any
 
 from inference_evaluation import REPORT_NAME as INFERENCE_REPORT
 from omr_metrics import REPORT_NAME as OMR_METRICS_REPORT
-from omr_model_info import REPORT_NAME as OMR_MODEL_INFO_REPORT
+from model_info import REPORT_NAME as OMR_MODEL_INFO_REPORT
 
 REPORT_NAME = Path('report.json')
 

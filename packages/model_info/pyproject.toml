@@ -1,5 +1,5 @@
 [project]
-name = "omr-model-info"
+name = "model-info"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.scripts]
-omr-model-info = "omr_model_info.__main__:main"
+omr-model-info = "model_info.__main__:main"
 
 [build-system]
 requires = ["uv_build>=0.13.4,<0.14.0"]

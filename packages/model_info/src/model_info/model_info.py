@@ -35,12 +35,12 @@ def _detect_framework(model) -> str:
     )
 
 
-def create_report(
+def model_info(
     model,
     output_dir: Path,
     preprocess: Callable[[Path], Any] | None = None,
 ) -> dict:
-    """Extract stats and FLOPs of `model` and save them as JSON."""
+    """Extract stats and FLOPs of `model` and save them as JSON in a report."""
     framework = _detect_framework(model)
     stats = compute_stats(model, framework)
     stats.update(compute_flops(model, framework, TEST_IMAGE, preprocess))
