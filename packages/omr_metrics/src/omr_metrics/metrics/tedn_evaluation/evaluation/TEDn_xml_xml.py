@@ -2,12 +2,13 @@
 # Copyright (c) 2024 Jiří Mayer
 # Copyright (c) 2025 Guang Yang
 # SPDX-License-Identifier: MIT
-from .TEDn import TEDn, TEDnResult
-from ..symbolic.Pruner import Pruner
+import xml.etree.ElementTree as ET
+from typing import Literal, TextIO
+
 from ..symbolic.actual_durations_to_fractional import actual_durations_to_fractional
 from ..symbolic.debug_compare import compare_parts
-import xml.etree.ElementTree as ET
-from typing import TextIO, Optional, Literal
+from ..symbolic.Pruner import Pruner
+from .TEDn import TEDn, TEDnResult
 
 
 def cut_xml(xml_str: str, limit: int = 6000) -> tuple[str, int]:
@@ -31,14 +32,13 @@ def cut_xml(xml_str: str, limit: int = 6000) -> tuple[str, int]:
         return xml_str, 0
 
 
-
 def TEDn_xml_xml(
     predicted_xml: str,
     gold_musicxml: str,
-    flavor: Literal["full", "lmx"],
+    flavor: Literal['full', 'lmx'],
     debug=False,
     canonicalize=True,
-    errout: Optional[TextIO] = None
+    errout: TextIO | None = None,
 ) -> TEDnResult:
     """
     Provides access to the TEDn metric with a nice string-based interface.
@@ -63,7 +63,7 @@ def TEDn_xml_xml(
     :param Optional[TextIO] errout: Delinearizer soft and hard errors are sent here.
     """
 
-    assert flavor in {"full", "lmx"}
+    assert flavor in {'full', 'lmx'}
 
     # Safety valve cut if prediction is extremely massive
     predicted_xml, _ = cut_xml(predicted_xml, limit=6000)
@@ -72,71 +72,62 @@ def TEDn_xml_xml(
     # preprocess gold XML to remove whitespace
     # (not necessary after the TEDn .strip() bugfix, but present just in case...)
     if canonicalize:
-        gold_musicxml = ET.canonicalize(
-            gold_musicxml,
-            strip_text=True
-        )
-        predicted_xml = ET.canonicalize(
-            predicted_xml,
-            strip_text=True
-        )
+        gold_musicxml = ET.canonicalize(gold_musicxml, strip_text=True)
+        predicted_xml = ET.canonicalize(predicted_xml, strip_text=True)
 
     # prepare gold data
     gold_score = ET.fromstring(gold_musicxml)
-    assert gold_score.tag == "score-partwise"
-    gold_parts = gold_score.findall("part")
+    assert gold_score.tag == 'score-partwise'
+    gold_parts = gold_score.findall('part')
     to_remove = []
     for gold_child in gold_score:
-        if gold_child.tag != "part":
+        if gold_child.tag != 'part':
             to_remove.append(gold_child)
     for child in to_remove:
         gold_score.remove(child)
 
     pred_score = ET.fromstring(predicted_xml)
-    assert pred_score.tag == "score-partwise"
+    assert pred_score.tag == 'score-partwise'
     max_parts = len(gold_parts)
-    pred_parts = pred_score.findall("part")[:max_parts]
+    pred_parts = pred_score.findall('part')[:max_parts]
     cnt = 0
     to_remove = []
     for pred_child in pred_score:
-        if pred_child.tag != "part" or cnt >= max_parts:
+        if pred_child.tag != 'part' or cnt >= max_parts:
             to_remove.append(pred_child)
         else:
             cnt += 1
     for child in to_remove:
         pred_score.remove(child)
-    #print(len(pred_score))
+    # print(len(pred_score))
 
     if len(gold_parts) < len(pred_parts):
-        pred_parts = pred_parts[:len(gold_parts)]
-        #breakpoint()
+        pred_parts = pred_parts[: len(gold_parts)]
+        # breakpoint()
     for gold_part in gold_parts:
-        actual_durations_to_fractional(gold_part) # evaluate in fractional durations
+        actual_durations_to_fractional(gold_part)  # evaluate in fractional durations
     for pred_part in pred_parts:
         actual_durations_to_fractional(pred_part)
 
     # prune down to the elements that we actually predict
     # (otherwise TEDn penalizes missing <direction> and various ornaments)
-    if flavor == "lmx":
+    if flavor == 'lmx':
         pruner = Pruner(
-            
             # these are acutally also ignored by TEDn
-            prune_durations=False, # MUST BE FALSE! Is used in backups and forwards
+            prune_durations=False,  # MUST BE FALSE! Is used in backups and forwards
             prune_measure_attributes=False,
             prune_prints=True,
             prune_slur_numbering=True,
-
             # these measure elements are not encoded in LMX, prune them
             prune_directions=True,
             prune_barlines=True,
             prune_harmony=True,
-            
         )
         for predicted_part in pred_parts:
             pruner.process_part(predicted_part)
         for gold_part in gold_parts:
             pruner.process_part(gold_part)
-            
+
     if debug:
         for gold_part, predicted_part in zip(gold_parts, pred_parts):
             compare_parts(expected=gold_part, given=predicted_part)
@@ -144,11 +135,14 @@ def TEDn_xml_xml(
     # print(f"prediction nodes: {sum(1 for _ in pred_score.iter())}, gold nodes: {sum(1 for _ in gold_score.iter())}")
     if len(pred_parts) == len(gold_parts):
         # print("Do partwise comparison.")
-        TEDn_scores = [TEDn(pred_part, gold_part) for pred_part, gold_part in zip(pred_parts, gold_parts)]
+        TEDn_scores = [
+            TEDn(pred_part, gold_part)
+            for pred_part, gold_part in zip(pred_parts, gold_parts)
+        ]
         return TEDnResult(
             sum(score.gold_cost for score in TEDn_scores),
             sum(score.edit_cost for score in TEDn_scores),
-            sum(score.evaluation_time_seconds for score in TEDn_scores)
+            sum(score.evaluation_time_seconds for score in TEDn_scores),
         )
 
     return TEDn(pred_score, gold_score)

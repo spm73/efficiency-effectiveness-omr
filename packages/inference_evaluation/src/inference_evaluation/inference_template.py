@@ -38,15 +38,15 @@ class InferenceTemplate(ABC):
     def infer_image(self, image) -> str:
         """
         Run inference on a single image.
- 
+
         The method performs the following steps:
             1. Preprocessing of the image.
             2. Model inference.
             3. Postprocessing of the results.
- 
+
         Args:
             image: The path to the image file to process.
- 
+
         Returns:
             The model's prediction as a string, ready to be stored for future tasks.
         """
@@ -169,10 +169,9 @@ class InferenceTemplate(ABC):
                 records.append(record)
 
                 try:
-                    (self.predictions_dir / f'{image.stem}{self.output_suffix}').write_text(
-                        prediction,
-                        encoding='utf-8'
-                    )
+                    (
+                        self.predictions_dir / f'{image.stem}{self.output_suffix}'
+                    ).write_text(prediction, encoding='utf-8')
                 except OSError as error:
                     record.update(ok=False, error=f'write failed: {error!r}')
         finally:

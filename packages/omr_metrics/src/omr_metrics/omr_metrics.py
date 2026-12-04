@@ -21,9 +21,7 @@ def _convert_directory(
         report['ground_truth_dir'] if is_ground_truth else report['predicted_dir']
     )
     converted_dir_key = (
-        'converted_ground_truth_dir'
-        if is_ground_truth
-        else 'converted_predicted_dir'
+        'converted_ground_truth_dir' if is_ground_truth else 'converted_predicted_dir'
     )
     converted_dir = Path(
         f'/tmp/omr_metrics_converted/{evaluation_format}/'
@@ -110,7 +108,7 @@ def supported_metrics() -> dict[str, type[OMRMetric]]:
     }
 
 
-def _parse_metrics(metrics: list[str], evaluation_format: str) -> list[OMRMetric]:
+def parse_metrics(metrics: list[str], evaluation_format: str) -> list[OMRMetric]:
     supported_metrics_map = supported_metrics()
 
     metric_instances = []
@@ -149,9 +147,7 @@ def _compute_metrics(
             predicted_dir, ground_truth_dir, output_dir
         )
         mean_global = (
-            (mean * n_evaluated + 1.0 * n_failed) / total_gt
-            if total_gt > 0
-            else 0.0
+            (mean * n_evaluated + 1.0 * n_failed) / total_gt if total_gt > 0 else 0.0
         )
 
         report['metrics'].append(
@@ -179,7 +175,7 @@ def omr_metrics(
     ground_truth_dir: Path,
     output_dir: Path,
     evaluation_format: str,
-    metrics: list[str],
+    metrics: list[OMRMetric],
 ) -> None:
     evaluation_format = evaluation_format.lower().strip()
     if evaluation_format not in VALID_FORMATS:
@@ -187,9 +183,8 @@ def omr_metrics(
             f"Format '{evaluation_format}' is not supported. Valid formats are {list(VALID_FORMATS.keys())}"
         )
 
-    metric_instances = _parse_metrics(metrics, evaluation_format)
     if evaluation_format not in VALID_TREE_FORMATS and any(
-        isinstance(metric, TEDnMetric) for metric in metric_instances
+        isinstance(metric, TEDnMetric) for metric in metrics
     ):
         raise RuntimeError(
             f'TEDn metric can only be computed if evaluation format is tree-based. Tree-based supported formats are {VALID_TREE_FORMATS}'
@@ -222,5 +217,5 @@ def omr_metrics(
     }
 
     report = _convert_directories(report)
-    report = _compute_metrics(metric_instances, report)
+    report = _compute_metrics(metrics, report)
     _write_report(report)

@@ -2,7 +2,8 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from omr_metrics.omr_metrics import omr_metrics
+from omr_metrics.metrics import TEDnMetric
+from omr_metrics.omr_metrics import omr_metrics, parse_metrics
 
 
 @pytest.fixture
@@ -17,7 +18,7 @@ def test_omr_metrics_pipeline(resources_dir: Path):
         gt_dir = resources_dir / 'gt'
 
         # Test running omr_metrics orchestrator with tedn and ser (and safely omit omr-ned if music21 setup might fail)
-        metrics_to_run = ['tedn', 'ser']
+        metrics_to_run = parse_metrics(['tedn', 'ser'], 'musicxml')
 
         omr_metrics(
             predicted_dir=pred_dir,
@@ -51,21 +52,10 @@ def test_omr_metrics_unsupported_format(resources_dir: Path):
                 ground_truth_dir=gt_dir,
                 output_dir=out_dir,
                 evaluation_format='invalid_format',
-                metrics=['tedn'],
+                metrics=[TEDnMetric()],
             )
 
 
-def test_omr_metrics_unsupported_metric(resources_dir: Path):
-    with tempfile.TemporaryDirectory() as tmpdir:
-        out_dir = Path(tmpdir)
-        pred_dir = resources_dir / 'pred'
-        gt_dir = resources_dir / 'gt'
-
-        with pytest.raises(ValueError, match="Metric 'unknown_metric' is not supported"):
-            omr_metrics(
-                predicted_dir=pred_dir,
-                ground_truth_dir=gt_dir,
-                output_dir=out_dir,
-                evaluation_format='musicxml',
-                metrics=['unknown_metric'],
-            )
+def test_omr_metrics_unsupported_metric():
+    with pytest.raises(ValueError, match="Metric 'unknown_metric' is not supported"):
+        parse_metrics(['unknown_metric'], 'musicxml')

@@ -52,6 +52,8 @@ def test_omr_ned_metric(resources_dir: Path):
                 '\n[WARNING] OMRNEDMetric computation failed. Please ensure music21 is properly installed and configured.'
             )
             print('For installation and setup instructions, please visit:')
-            print('https://music21.org/music21docs/usersGuide/usersGuide_01_installing.html')
+            print(
+                'https://music21.org/music21docs/usersGuide/usersGuide_01_installing.html'
+            )
             print(f'Original error: {e}')
             raise

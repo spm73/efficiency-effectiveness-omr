@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import Any
 
 from inference_evaluation import REPORT_NAME as INFERENCE_REPORT
-from omr_metrics import REPORT_NAME as OMR_METRICS_REPORT
 from model_info import REPORT_NAME as OMR_MODEL_INFO_REPORT
+from omr_metrics import REPORT_NAME as OMR_METRICS_REPORT
 
 REPORT_NAME = Path('report.json')
 
@@ -136,9 +136,7 @@ def _generate_viewer(output_dir: Path, report: dict[str, Any]) -> Path:
     html = DEFAULT_VIEWER_TEMPLATE.read_text(encoding='utf-8')
 
     resources = (
-        _load_jsonl(output_dir / 'resources.jsonl')
-        if report['inference']
-        else []
+        _load_jsonl(output_dir / 'resources.jsonl') if report['inference'] else []
     )
     html = _embed_payload(html, {'report': report, 'resources': resources})
 

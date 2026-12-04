@@ -542,6 +542,12 @@ wheels = [
 name = "efficiency-effectiveness-omr"
 version = "0.1.0"
 source = { editable = "." }
+dependencies = [
+    { name = "inference-evaluation" },
+    { name = "model-info" },
+    { name = "omr-metrics" },
+    { name = "report-aggregator" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -549,6 +555,12 @@ dev = [
 ]
 
 [package.metadata]
+requires-dist = [
+    { name = "inference-evaluation", editable = "packages/inference_evaluation" },
+    { name = "model-info", editable = "packages/model_info" },
+    { name = "omr-metrics", editable = "packages/omr_metrics" },
+    { name = "report-aggregator", editable = "packages/report_aggregator" },
+]
 
 [package.metadata.requires-dev]
 dev = [{ name = "ruff", specifier = ">=0.17.4" }]

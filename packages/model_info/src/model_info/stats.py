@@ -23,7 +23,9 @@ def _itemsize(dtype) -> int:
     except TypeError:
         if 'bfloat16' in name:
             return 2
-        warnings.warn(f"Unknown dtype '{name}', assuming 4 bytes per element.", stacklevel=2)
+        warnings.warn(
+            f"Unknown dtype '{name}', assuming 4 bytes per element.", stacklevel=2
+        )
         return 4
 
 

@@ -6,18 +6,18 @@ import xml.etree.ElementTree as ET
 
 
 def compare_parts(expected: ET.Element, given: ET.Element):
-    measures_e = expected.findall("measure")
-    measures_g = given.findall("measure")
+    measures_e = expected.findall('measure')
+    measures_g = given.findall('measure')
     assert len(measures_e) == len(measures_g)
     for i in range(len(measures_e)):
         compare_measures(measures_e[i], measures_g[i])
 
 
 def compare_measures(expected: ET.Element, given: ET.Element):
-    measure_number = expected.get("number")
+    measure_number = expected.get('number')
 
     if len(expected) != len(given):
-        print("Non-matching measure contents!")
+        print('Non-matching measure contents!')
         compare_elements(measure_number, expected, given)
         return
 
@@ -27,16 +27,10 @@ def compare_measures(expected: ET.Element, given: ET.Element):
 
 
 def compare_elements(measure_number: str, expected: ET.Element, given: ET.Element):
-    e = ET.canonicalize(
-        ET.tostring(expected),
-        strip_text=True
-    )
-    g = ET.canonicalize(
-        ET.tostring(given),
-        strip_text=True
-    )
+    e = ET.canonicalize(ET.tostring(expected), strip_text=True)
+    g = ET.canonicalize(ET.tostring(given), strip_text=True)
     if e != g:
         print()
-        print("MEASURE: ", measure_number)
-        print("EXPECTED:", e)
-        print("GIVEN:   ", g)
+        print('MEASURE: ', measure_number)
+        print('EXPECTED:', e)
+        print('GIVEN:   ', g)

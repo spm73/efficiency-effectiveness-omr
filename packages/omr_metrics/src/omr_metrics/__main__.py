@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from omr_metrics.omr_metrics import omr_metrics, supported_metrics
+from omr_metrics.omr_metrics import omr_metrics, parse_metrics, supported_metrics
 from omr_metrics.valid_formats import VALID_FORMATS
 
 
@@ -62,12 +62,13 @@ def main() -> None:
 
     args = parser.parse_args()
 
+    metric_instances = parse_metrics(args.metrics, args.evaluation_format)
     omr_metrics(
         predicted_dir=args.predicted_dir,
         ground_truth_dir=args.ground_truth_dir,
         output_dir=args.output_dir,
         evaluation_format=args.evaluation_format,
-        metrics=args.metrics,
+        metrics=metric_instances,
     )
 
 
