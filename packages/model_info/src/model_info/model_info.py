@@ -7,7 +7,7 @@ from .flops import compute_flops
 from .stats import compute_stats
 
 REPORT_NAME = Path('efficiency_report.json')
-TEST_IMAGE = Path('data/test_image.png')
+TEST_IMAGE = Path(__file__).parent / 'data/test_image.png'
 SUPPORTED_FRAMEWORKS = ('pytorch', 'keras', 'onnx', 'jax')
 
 
