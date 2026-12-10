@@ -289,7 +289,7 @@ class ResourceMonitor(threading.Thread):
     def metadata(self) -> dict:
         """Static info worth saving next to the samples."""
         return {
-            'interval': self.interval,
+            'interval_s': self.interval,
             'cpu_limit_cores': self.cpu_limit_cores,
             'cpu_limit_source': self.cpu_limit_source,
             'memory_limit_bytes': self.memory_limit_bytes,
