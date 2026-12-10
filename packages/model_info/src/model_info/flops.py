@@ -70,6 +70,14 @@ def _layer_macs(layer, inputs, outputs) -> int | None:
         kernel_ops = int(np.prod(layer.depthwise_kernel.shape[:-2]))
         return _tensor_num_elements(outputs) * kernel_ops
 
+    cell_gates = {'LSTMCell': 4, 'GRUCell': 3, 'SimpleRNNCell': 1}
+    if cls_name in cell_gates:
+        x = inputs[0] if isinstance(inputs, (list, tuple)) else inputs
+        batch = int(x.shape[0])
+        in_dim = int(x.shape[-1])
+        units = int(layer.units)
+        return batch * cell_gates[cls_name] * (in_dim + units) * units
+
     rnn_gates = {'LSTM': 4, 'GRU': 3, 'SimpleRNN': 1}
     if cls_name in rnn_gates:
         x = inputs[0] if isinstance(inputs, (list, tuple)) else inputs
@@ -101,7 +109,7 @@ def get_keras_flops(model, inputs) -> dict:
             if macs is not None:
                 nonlocal total_macs
                 total_macs += macs
-            elif layer.trainable_weights and type(layer).__name__ not in ignored_types:
+            elif getattr(layer, '_trainable_weights', None) and type(layer).__name__ not in ignored_types:
                 unhandled_layers.add(f'{layer.name} ({type(layer).__name__})')
             return out
 
