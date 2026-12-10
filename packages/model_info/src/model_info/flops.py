@@ -34,37 +34,101 @@ def get_pytorch_flops(model, inputs) -> dict:
     return {'flops': flops, 'macs': flops / 2}
 
 
-def get_keras_flops(model, inputs) -> dict:
-    """`inputs` is an array/tensor, a list/tuple of them or a dict of them."""
+def _tensor_num_elements(x) -> int:
     import tensorflow as tf
-    from tensorflow.python.framework.convert_to_constants import (
-        convert_variables_to_constants_v2_as_graph,
-    )
 
-    def to_spec(x):
-        return tf.TensorSpec(tuple(x.shape), x.dtype)
+    if isinstance(x, tf.RaggedTensor):
+        return int(tf.size(x.flat_values))
+    return int(tf.size(x))
 
-    if isinstance(inputs, dict):
-        spec = {k: to_spec(v) for k, v in inputs.items()}
-    elif isinstance(inputs, (tuple, list)):
-        spec = [to_spec(v) for v in inputs]
+
+def _rnn_timesteps_and_dim(x) -> tuple[int, int]:
+    import tensorflow as tf
+
+    if isinstance(x, tf.RaggedTensor):
+        total_steps = int(tf.reduce_sum(x.row_lengths()))
+        in_dim = int(x.flat_values.shape[-1])
     else:
-        spec = to_spec(inputs)
+        total_steps = int(x.shape[0] * x.shape[1])
+        in_dim = int(x.shape[-1])
+    return total_steps, in_dim
 
-    @tf.function
-    def forward(x):
-        return model(x, training=False)
 
-    concrete = forward.get_concrete_function(spec)
-    _, graph_def = convert_variables_to_constants_v2_as_graph(concrete)
+def _layer_macs(layer, inputs, outputs) -> int | None:
+    """Return the MACs for a single `layer` call, or None if unsupported."""
+    cls_name = type(layer).__name__
 
-    with tf.Graph().as_default() as graph:
-        tf.graph_util.import_graph_def(graph_def, name='')
-        opts = tf.compat.v1.profiler.ProfileOptionBuilder.float_operation()
-        info = tf.compat.v1.profiler.profile(graph=graph, options=opts)
+    if cls_name == 'Dense':
+        in_features = int(layer.kernel.shape[0])
+        return _tensor_num_elements(outputs) * in_features
 
-    flops = info.total_float_ops
-    return {'flops': flops, 'macs': flops / 2}
+    if cls_name in ('Conv1D', 'Conv2D', 'Conv3D'):
+        kernel_ops = int(np.prod(layer.kernel.shape[:-1]))
+        return _tensor_num_elements(outputs) * kernel_ops
+
+    if cls_name in ('DepthwiseConv1D', 'DepthwiseConv2D'):
+        kernel_ops = int(np.prod(layer.depthwise_kernel.shape[:-2]))
+        return _tensor_num_elements(outputs) * kernel_ops
+
+    rnn_gates = {'LSTM': 4, 'GRU': 3, 'SimpleRNN': 1}
+    if cls_name in rnn_gates:
+        x = inputs[0] if isinstance(inputs, (list, tuple)) else inputs
+        total_steps, in_dim = _rnn_timesteps_and_dim(x)
+        units = int(layer.units)
+        return total_steps * rnn_gates[cls_name] * (in_dim + units) * units
+
+    return None
+
+
+def get_keras_flops(model, inputs) -> dict:
+    """Compute FLOPs and MACs dynamically by running a real forward pass."""
+    import tensorflow as tf
+
+    total_macs = 0
+    unhandled_layers = set()
+    originals = {}
+
+    ignored_types = {
+        'BatchNormalization', 'LayerNormalization', 'GroupNormalization',
+        'Embedding', 'Bidirectional', 'TimeDistributed',
+    }
+
+    def make_hook(layer, orig_call):
+        def hooked_call(*args, **kwargs):
+            out = orig_call(*args, **kwargs)
+            inp = args[0] if args else kwargs.get('inputs')
+            macs = _layer_macs(layer, inp, out)
+            if macs is not None:
+                nonlocal total_macs
+                total_macs += macs
+            elif layer.trainable_weights and type(layer).__name__ not in ignored_types:
+                unhandled_layers.add(f'{layer.name} ({type(layer).__name__})')
+            return out
+
+        return hooked_call
+
+    for layer in model.submodules:
+        if hasattr(layer, 'call') and not isinstance(layer, tf.keras.Model):
+            originals[layer] = layer.call
+            layer.call = make_hook(layer, layer.call)
+
+    prev_eager = tf.config.functions_run_eagerly()
+    try:
+        tf.config.run_functions_eagerly(True)
+        model(inputs, training=False)
+    finally:
+        tf.config.run_functions_eagerly(prev_eager)
+        for layer, orig_call in originals.items():
+            layer.call = orig_call
+
+    if unhandled_layers:
+        warnings.warn(
+            f'Layers with weights not accounted for in FLOPs: {sorted(unhandled_layers)}',
+            stacklevel=2,
+        )
+
+    flops = total_macs * 2
+    return {'flops': flops, 'macs': float(total_macs)}
 
 
 _FLOPS_FUNCTIONS = {
