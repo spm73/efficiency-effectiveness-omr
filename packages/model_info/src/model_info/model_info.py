@@ -6,6 +6,7 @@ from typing import Any
 
 from .flops import compute_flops
 from .stats import compute_stats
+from .load_time import measure_load, MODEL
 
 REPORT_NAME = Path('efficiency_report.json')
 TEST_IMAGE = Path(__file__).parent / 'data/test_image.png'
@@ -53,16 +54,21 @@ def _get_image_dimensions() -> dict[str, int]:
 
 
 def model_info(
-    model,
+    load_fn: Callable[..., MODEL],
     output_dir: Path,
+    *args: Any,
     preprocess: Callable[[Path], Any] | None = None,
     weights_path: Path | None = None,
+    sync_fn: Callable[[MODEL], None] | None = None,
+    **kwargs: Any
 ) -> dict:
     """Extract stats and FLOPs of `model` and save them as JSON in a report."""
+    model, load_time = measure_load(load_fn, sync_fn, *args, **kwargs)
     framework = _detect_framework(model)
     stats = compute_stats(model, framework, weights_path=weights_path)
     stats.update(compute_flops(model, framework, TEST_IMAGE, preprocess))
     stats['test_image_dimensions'] = _get_image_dimensions()
+    stats['load_time_s'] = load_time
 
     output_dir.mkdir(parents=True, exist_ok=True)
     with open(output_dir / REPORT_NAME, 'w') as file:
