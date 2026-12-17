@@ -58,7 +58,7 @@ def _build_summary(
     if inference:
         n_images = inference.get('n_images', 0)
         n_ok = inference.get('n_ok', 0)
-        latency = inference.get('latency_s') or {}
+        latency = inference.get('global_latency_s') or inference.get('latency_s') or {}
         summary['inference'] = {
             'n_images': n_images,
             'success_rate': (n_ok / n_images) if n_images else None,

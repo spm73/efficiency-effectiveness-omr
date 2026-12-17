@@ -549,15 +549,24 @@
     html += '</div>';
 
     // Latency chart
+    const globalLat = inf.global_latency_s || inf.latency_s;
     html += '<h3 class="section-title">Latency Distribution</h3>';
-    if (inf.latency_s) {
+    if (globalLat) {
       html += `
         <div class="card">
-          <h3>Latency percentiles (seconds) <span class="badge">std: ${fmtNum(inf.latency_s.std, 4)} s</span></h3>
+          <h3>Latency percentiles (seconds) <span class="badge">std: ${fmtNum(globalLat.std, 4)} s</span></h3>
           <div class="chart-box"><canvas id="chart-latency"></canvas></div>
         </div>`;
     } else {
       html += '<div class="empty-state">No latency statistics available.</div>';
+    }
+
+    if (inf.latency_breakdown_s) {
+      html += `
+        <div class="card">
+          <h3>Latency Breakdown by Stage (seconds) <span class="badge">mean / p50 / p95</span></h3>
+          <div class="chart-box"><canvas id="chart-latency-breakdown"></canvas></div>
+        </div>`;
     }
 
     // Time-series resource charts: CPU, RAM, GPU, VRAM
@@ -633,8 +642,8 @@
     el.innerHTML = html;
 
     // Render Latency Chart
-    if (inf.latency_s) {
-      const lat = inf.latency_s;
+    if (globalLat) {
+      const lat = globalLat;
       const labels = ['min', 'p50', 'mean', 'p90', 'p95', 'p99', 'max'];
       createChart('chart-latency', {
         type: 'bar',
@@ -653,6 +662,40 @@
           plugins: { legend: { display: false } },
           scales: { y: { beginAtZero: true, title: { display: true, text: 'Seconds' } } }
         }
+      });
+    }
+
+    // Render Latency Breakdown Stacked Bar Chart
+    if (inf.latency_breakdown_s) {
+      const bd = inf.latency_breakdown_s;
+      const statKeys = ['mean', 'p50', 'p95'];
+      const stages = [
+        { key: 'preprocess_s', label: 'Preprocess', color: '#888888' },
+        { key: 'forward_s', label: 'Forward', color: '#111111' },
+        { key: 'postprocess_s', label: 'Postprocess', color: '#cccccc' },
+      ];
+      createChart('chart-latency-breakdown', {
+        type: 'bar',
+        data: {
+          labels: statKeys,
+          datasets: stages.map(s => ({
+            label: s.label,
+            data: statKeys.map(k => (bd[s.key] ? bd[s.key][k] : 0)),
+            backgroundColor: s.color,
+            borderRadius: 0,
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: true, position: 'top' } },
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Seconds' } }
+          }
+        }
+      });
+    }
       });
     }
 
@@ -817,7 +860,12 @@
         },
         inference: {
           n_images: 200, n_ok: 198, n_failed: 2, warmup: 3,
-          latency_s: { mean: 0.42, std: 0.11, min: 0.21, p50: 0.39, p90: 0.58, p95: 0.68, p99: 0.85, max: 0.94 },
+          global_latency_s: { mean: 0.42, std: 0.11, min: 0.21, p50: 0.39, p90: 0.58, p95: 0.68, p99: 0.85, max: 0.94 },
+          latency_breakdown_s: {
+            preprocess_s: { mean: 0.05, std: 0.01, min: 0.02, p50: 0.04, p90: 0.07, p95: 0.08, p99: 0.10, max: 0.12 },
+            forward_s: { mean: 0.32, std: 0.09, min: 0.16, p50: 0.30, p90: 0.44, p95: 0.52, p99: 0.66, max: 0.72 },
+            postprocess_s: { mean: 0.05, std: 0.02, min: 0.02, p50: 0.04, p90: 0.07, p95: 0.08, p99: 0.09, max: 0.10 }
+          },
           inference_time_s: 83.16, throughput_samples_per_s: 2.38, wall_total_s: 85.4, throughput_wall_samples_per_s: 2.32,
           n_resource_samples: 40,
           resources: { cpu_usage_usec_delta: 48200000 },
