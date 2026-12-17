@@ -2,6 +2,7 @@ import json
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -35,17 +36,38 @@ class InferenceTemplate(ABC):
         self.monitor_kwargs = monitor_kwargs or {}
 
     @abstractmethod
-    def infer_image(self, image) -> str:
+    def preprocess(self, image: Path) -> Any:
         """
-        Run inference on a single image.
-
-        The method performs the following steps:
-            1. Preprocessing of the image.
-            2. Model inference.
-            3. Postprocessing of the results.
+        Preprocess a single image before model inference.
 
         Args:
             image: The path to the image file to process.
+
+        Returns:
+            The preprocessed input ready for `forward`.
+        """
+        pass
+
+    @abstractmethod
+    def forward(self, model_input: Any) -> Any:
+        """
+        Run model inference on the preprocessed input.
+
+        Args:
+            model_input: Output from `preprocess`.
+
+        Returns:
+            Raw model output ready for `postprocess`.
+        """
+        pass
+
+    @abstractmethod
+    def postprocess(self, model_output: Any) -> str:
+        """
+        Postprocess the raw model output into the final prediction string.
+
+        Args:
+            model_output: Output from `forward`.
 
         Returns:
             The model's prediction as a string, ready to be stored for future tasks.
@@ -55,7 +77,7 @@ class InferenceTemplate(ABC):
     @abstractmethod
     def sync(self) -> None:
         """
-        Hook called right after infer_image and before the clock stops.
+        Hook called right after `forward` and before its clock stops.
         Override it when the model runs asynchronously on a device, e.g.:
 
             def sync(self):
@@ -70,13 +92,32 @@ class InferenceTemplate(ABC):
             if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
         )
 
-    def _timed_infer(self, image: Path) -> tuple[str, float, float]:
+    def _timed_infer(self, image: Path) -> tuple[str, float, dict[str, float]]:
         t_wall = time.time()
+        
         t0 = time.perf_counter()
-        prediction = self.infer_image(image)
+        model_input = self.preprocess(image)
+
+        t1 = time.perf_counter()
+        model_output = self.forward(model_input)
         self.sync()
-        latency = time.perf_counter() - t0
-        return prediction, t_wall, latency
+
+        t2 = time.perf_counter()
+        prediction = self.postprocess(model_output)
+        t3 = time.perf_counter()
+
+        global_latency_s = t3 - t0
+        preprocess_s = t1 - t0
+        forward_s = t2 - t1
+        postprocess_s = t3 - t2
+
+        latencies = {
+            'global_latency_s': global_latency_s,
+            'preprocess_s': preprocess_s,
+            'forward_s': forward_s,
+            'postprocess_s': postprocess_s,
+        }
+        return prediction, t_wall, latencies
 
     @staticmethod
     def _latency_stats(latencies: list[float]) -> dict | None:
@@ -159,13 +200,13 @@ class InferenceTemplate(ABC):
             for idx, image in enumerate(images):
                 record = {'idx': idx, 'image': image.name}
                 try:
-                    prediction, t_wall, latency = self._timed_infer(image)
+                    prediction, t_wall, latencies = self._timed_infer(image)
                 except Exception as error:
                     record.update(ok=False, error=repr(error))
                     records.append(record)
                     continue
 
-                record.update(ok=True, t_wall=t_wall, latency_s=latency)
+                record.update(ok=True, t_wall=t_wall, **latencies)
                 records.append(record)
 
                 try:
@@ -178,7 +219,8 @@ class InferenceTemplate(ABC):
             wall_total = time.perf_counter() - t_start
             monitor.stop()
 
-        latencies = [r['latency_s'] for r in records if r['ok']]
+        ok_records = [r for r in records if r['ok']]
+        latencies = [r['global_latency_s'] for r in ok_records]
         n_ok = len(latencies)
         inference_time = float(sum(latencies))
         resource_rows = monitor.get_samples_flat()
@@ -188,7 +230,11 @@ class InferenceTemplate(ABC):
             'n_ok': n_ok,
             'n_failed': len(images) - n_ok,
             'warmup': min(self.warmup, len(images)),
-            'latency_s': self._latency_stats(latencies),
+            'global_latency_s': self._latency_stats(latencies),
+            'latency_breakdown_s': {
+                stage: self._latency_stats([r[stage] for r in ok_records])
+                for stage in ('preprocess_s', 'forward_s', 'postprocess_s')
+            },
             'inference_time_s': inference_time,
             'throughput_samples_per_s': n_ok / inference_time
             if inference_time > 0
